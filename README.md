@@ -1,0 +1,57 @@
+# LOADSHEDDING: THE LAST 1%
+
+বিদ্যুৎ নাই, চার্জ নাই, শান্তি নাই!
+
+A browser survival comedy about a Bangladeshi student, a power cut and a phone at 1%.
+**Milestone 1:** playable 3D bedroom prototype. Built with Three.js and Vite, no other dependencies.
+
+## Run it
+
+Needs Node.js 20.19+ or 22.12+.
+
+```bash
+npm install
+npm run dev       # development server, http://localhost:5173
+npm run build     # production build in dist/
+npm run preview   # serve the production build
+```
+
+## Controls
+
+| Key | Action |
+| --- | --- |
+| Mouse | Turn the camera (click the game to capture the mouse) |
+| W A S D or arrow keys | Move, relative to the camera |
+| E | Interact |
+| Esc or P | Pause and resume |
+
+## Modules
+
+| File | Job |
+| --- | --- |
+| `src/main.js` | Boots the game; shows a message if WebGL is missing |
+| `src/game/Game.js` | Renderer, main loop, game states, interaction definitions |
+| `src/game/config.js` | Room size, player speed and other tunable numbers |
+| `src/game/world/Bedroom.js` | Places every object; exposes colliders and interaction points |
+| `src/game/world/RoomShell.js` | Floor, ceiling, walls, window, door |
+| `src/game/world/furniture.js` | Bed, table, chair, stools, fan, shelf |
+| `src/game/world/props.js` | Phone, candle, mosquito coil, switch, bottle, decorations |
+| `src/game/world/Lighting.js` | Moonlight, fill light, moonbeam |
+| `src/game/world/textures.js` | Textures drawn in code |
+| `src/game/entities/Player.js` | Character model, movement, walk animation |
+| `src/game/systems/InputSystem.js` | Keyboard to movement and actions |
+| `src/game/systems/CollisionSystem.js` | Walls and furniture |
+| `src/game/systems/InteractionSystem.js` | Finds the nearest usable object |
+| `src/game/systems/ThirdPersonCamera.js` | Over-the-shoulder camera: mouse look, follow, wall collision |
+| `src/game/systems/OcclusionSystem.js` | Fades walls and furniture that hide the player |
+| `src/game/utils/` | Mesh-building helpers and GPU clean-up |
+| `src/ui/` | `MainMenu`, `PauseMenu`, `HUD`, and a small DOM helper |
+
+## Add an interactable object
+
+1. Place it in `Bedroom.js` and store its position in `this.anchors`.
+2. Register it in `Game.js`, in `#registerInteractables()`, with a name, radius and `onInteract`.
+
+## Fonts
+
+Baloo Da 2 and Hind Siliguri, both under the SIL Open Font License (texts in `src/assets/fonts`).

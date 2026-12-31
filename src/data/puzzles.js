@@ -10,6 +10,13 @@ export const OBJECT_NAMES = {
   'desk-books': 'বইয়ের স্তূপ · Pile of books',
   'wall-shelf': 'দেয়ালের তাক · Wall shelf',
   'hand-fan': 'হাতপাখা · Hand fan',
+  matchbox: 'ম্যাচের বাক্স · Matchbox',
+};
+
+/** Objects the player can carry. The icon is shown in the inventory bar. */
+export const ITEMS = {
+  // `new URL(...)` lets Vite find the file and give it the right address in the final build.
+  matchbox: { icon: new URL('../assets/icons/matchbox.svg', import.meta.url).href },
 };
 
 /** Progress at the start of a round. Add a flag here before using it. */

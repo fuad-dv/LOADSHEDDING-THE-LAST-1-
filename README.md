@@ -22,6 +22,8 @@ npm run preview   # serve the production build
 | --- | --- |
 | Mouse | Turn the camera (click the game to capture the mouse) |
 | W A S D or arrow keys | Move, relative to the camera |
+| Click or tap | Pick up an item; select it in the inventory bar |
+| Q | Free the mouse to click the inventory bar; press again to turn the camera |
 | E | Interact |
 | Esc or P | Pause and resume |
 
@@ -46,8 +48,10 @@ npm run preview   # serve the production build
 | `src/game/systems/ThirdPersonCamera.js` | Over-the-shoulder camera: mouse look, follow, wall collision |
 | `src/game/systems/OcclusionSystem.js` | Fades walls and furniture that hide the player |
 | `src/game/utils/` | Mesh-building helpers and GPU clean-up |
-| `src/data/puzzles.js` | Object names; later all puzzle data |
-| `src/ui/` | `MainMenu`, `PauseMenu`, `HUD`, and a small DOM helper |
+| `src/systems/gameState.js` | Progress: flags, battery, collected and selected items |
+| `src/systems/inventory.js` | Rules for picking up and selecting items |
+| `src/data/puzzles.js` | Object names, items; later all puzzle data |
+| `src/ui/` | `MainMenu`, `PauseMenu`, `HUD`, `InventoryBar`, and a small DOM helper |
 
 ## Add an interactable object
 

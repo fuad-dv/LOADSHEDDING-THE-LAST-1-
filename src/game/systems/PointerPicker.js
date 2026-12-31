@@ -138,7 +138,7 @@ export class PointerPicker {
     this.raycaster.setFromCamera(this.ndc, this.camera);
     // Hits come sorted, nearest first.
     for (const { object } of this.raycaster.intersectObject(this.root, true)) {
-      if (object.isSprite || object.material.opacity < FADED_OPACITY) continue; // smoke, glow, faded walls
+      if (!isShown(object) || object.isSprite || object.material.opacity < FADED_OPACITY) continue; // smoke, glow, faded walls
       const target = findInteractive(object);
       if (target) return target;
       if (!object.material.transparent) return null; // something solid is in the way
@@ -171,6 +171,14 @@ export class PointerPicker {
       return overlay;
     });
   }
+}
+
+// The raycaster also reports hidden objects, such as an item that was already picked up.
+function isShown(object) {
+  for (let node = object; node; node = node.parent) {
+    if (!node.visible) return false;
+  }
+  return true;
 }
 
 // The ray hits a single mesh, such as a book cover; the mark sits on the group above it.

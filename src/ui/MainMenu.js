@@ -18,6 +18,7 @@ export class MainMenu {
             <li><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span> <span lang="bn">হাঁটো</span> Move</li>
             <li><span class="keys"><kbd>Mouse</kbd></span> <span lang="bn">চারপাশ দেখো</span> Look around</li>
             <li><span class="keys"><kbd>E</kbd></span> <span lang="bn">ব্যবহার করো</span> Interact</li>
+            <li><span class="keys"><kbd>Q</kbd></span> <span lang="bn">মাউস ছাড়ো</span> Free the mouse</li>
             <li><span class="keys"><kbd>Esc</kbd></span> <span lang="bn">বিরতি</span> Pause</li>
           </ul>
           <p class="touch-note"><span lang="bn">কিবোর্ড আর মাউস লাগবে।</span> This version needs a keyboard and mouse.</p>

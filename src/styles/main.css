@@ -179,9 +179,30 @@ kbd {
 .prompt__action { font-weight: 600; }
 .prompt kbd { background: var(--night); box-shadow: none; color: var(--cream); }
 
+/* Inventory bar */
+.inventory {
+  position: absolute;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  transform: translateX(-50%);
+}
+/* The bar takes its own taps, so they never reach an object in the room behind it. */
+.inventory__slots { display: flex; gap: 6px; padding: 6px; border-radius: 14px; background: var(--panel); pointer-events: auto; touch-action: manipulation; }
+.slot { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 2px solid var(--line); border-radius: 10px; background: transparent; }
+.slot img { width: 34px; height: 34px; }
+button.slot { background: var(--night); cursor: pointer; touch-action: manipulation; }
+button.slot:hover { border-color: var(--cream); }
+button.slot[aria-pressed='true'] { border-color: var(--marigold); background: #4a3a1c; }
+.inventory__name { padding: 2px 12px; border-radius: 8px; background: var(--panel); font-weight: 600; white-space: nowrap; }
+.inventory__name:empty { display: none; }
+.inventory__hint { position: absolute; bottom: 18px; left: calc(100% + 12px); font-size: 0.9rem; white-space: nowrap; text-shadow: 0 1px 3px var(--night); }
+
 .message {
   position: absolute;
-  bottom: 36px;
+  bottom: 124px; /* above the inventory bar */
   left: 50%;
   width: max-content;
   max-width: calc(100vw - 32px);

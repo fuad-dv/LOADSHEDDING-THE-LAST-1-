@@ -13,7 +13,8 @@ import { MainMenu } from '../ui/MainMenu.js';
 import { PauseMenu } from '../ui/PauseMenu.js';
 import { HUD } from '../ui/HUD.js';
 import { OBJECT_NAMES } from '../data/puzzles.js';
-import { resetGameState } from '../systems/gameState.js';
+import { gameState, onItemsChange, resetGameState } from '../systems/gameState.js';
+import { pickUp, toggleSelected } from '../systems/inventory.js';
 
 export const State = Object.freeze({ MENU: 'menu', PLAYING: 'playing', PAUSED: 'paused' });
 
@@ -23,6 +24,7 @@ export class Game {
     this.elapsed = 0;
     this.lastFrame = 0;
     this.lockLostAt = -Infinity;
+    this.freeingCursor = false;
     this.lookInput = new THREE.Vector2();
     this.moveInput = new THREE.Vector2();
     this.moveDirection = new THREE.Vector3();
@@ -51,7 +53,7 @@ export class Game {
     });
 
     this.menu = new MainMenu(uiRoot, { onStart: () => this.play() });
-    this.hud = new HUD(uiRoot, { onPause: () => this.pause() });
+    this.hud = new HUD(uiRoot, { onPause: () => this.pause(), onSelectItem: toggleSelected });
     this.pauseMenu = new PauseMenu(uiRoot, {
       onResume: () => this.resume(),
       onRestart: () => this.play(),
@@ -61,10 +63,16 @@ export class Game {
     this.interaction = new InteractionSystem((item) => this.hud.setPrompt(item));
     this.#registerInteractables();
 
-    // For now pointing and tapping only report the object; puzzles will hook in here.
+    // Picked-up items leave the room; a restart brings them back.
+    this.stopItemSync = onItemsChange(() => this.bedroom.setCollected(gameState.items));
+
+    // Tapping an item picks it up. Other objects only report for now; puzzles will hook in here.
     this.picker = new PointerPicker(canvas, this.view.camera, this.bedroom.object, {
       onHover: (id) => id && console.log(`[hover] ${id}: ${OBJECT_NAMES[id]}`),
-      onTap: (id) => console.log(`[tap] ${id}: ${OBJECT_NAMES[id]}`),
+      onTap: (id) => {
+        console.log(`[tap] ${id}: ${OBJECT_NAMES[id]}`);
+        pickUp(id);
+      },
     });
 
     const { signal } = this.listeners;
@@ -126,6 +134,7 @@ export class Game {
   dispose() {
     this.#runLoop(false);
     this.listeners.abort();
+    this.stopItemSync();
     this.input.dispose();
     this.picker.dispose();
     this.menu.dispose();
@@ -191,6 +200,7 @@ export class Game {
 
   #onAction(action) {
     if (action === 'interact' && this.state === State.PLAYING) this.interaction.interact();
+    if (action === 'cursor' && this.state === State.PLAYING) this.#toggleCursor();
     if (action === 'pause') {
       // Esc frees the mouse first, which already paused the game. Some browsers also
       // deliver the key press; without this check it would resume straight away.
@@ -200,9 +210,22 @@ export class Game {
     }
   }
 
+  // Q swaps between turning the camera and a normal cursor for the inventory bar.
+  #toggleCursor() {
+    if (this.input.mouseCaptured) {
+      this.freeingCursor = true;
+      this.input.releaseMouse();
+    } else {
+      this.input.captureMouse();
+    }
+  }
+
   #onMouseCapture(captured) {
     this.hud.setMouseCaptured(captured);
-    if (!captured && this.state === State.PLAYING) {
+    // Losing the mouse normally means Esc, which pauses. Q is the exception.
+    const onPurpose = this.freeingCursor;
+    this.freeingCursor = false;
+    if (!captured && !onPurpose && this.state === State.PLAYING) {
       this.lockLostAt = performance.now();
       this.pause();
     }

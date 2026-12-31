@@ -1,10 +1,11 @@
 // In-game overlay: objective, status, interaction prompt and short messages.
 import { element } from './dom.js';
+import { InventoryBar } from './InventoryBar.js';
 
 const MESSAGE_SECONDS = 4;
 
 export class HUD {
-  constructor(root, { onPause }) {
+  constructor(root, { onPause, onSelectItem }) {
     this.element = element(`
       <div class="hud" hidden>
         <div class="objective" data-objective>
@@ -45,6 +46,7 @@ export class HUD {
     this.messageDetail = find('message-detail');
     this.pauseButton = this.element.querySelector('.pause-button');
     this.pauseButton.addEventListener('click', onPause);
+    this.inventory = new InventoryBar(this.element, { onSelect: onSelectItem });
     root.append(this.element);
     this.reset();
   }
@@ -75,6 +77,7 @@ export class HUD {
   setMouseCaptured(captured) {
     this.lookHint.hidden = captured;
     this.aimDot.hidden = !captured;
+    this.inventory.setMouseCaptured(captured);
   }
 
   completeObjective() {
@@ -108,6 +111,7 @@ export class HUD {
 
   dispose() {
     clearTimeout(this.messageTimer);
+    this.inventory.dispose();
     this.element.remove();
   }
 

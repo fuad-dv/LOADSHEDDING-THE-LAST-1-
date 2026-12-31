@@ -161,6 +161,17 @@ export function createFanSwitch() {
   return { object, setOn };
 }
 
+/** Matchbox, slightly open. A little larger than life so that a finger can hit it. */
+export function createMatchbox() {
+  const strip = material('#4b2d20');
+  return group(
+    box([0.1, 0.032, 0.066], material('#d8344a'), [0, 0.016, 0], NO_CAST),
+    box([0.06, 0.002, 0.04], material('#ffb629'), [0, 0.033, 0], NO_CAST), // label
+    box([0.1, 0.022, 0.002], strip, [0, 0.016, 0.034], NO_CAST), // striking surface
+    box([0.022, 0.024, 0.058], material('#f3ead6'), [0.058, 0.016, 0], NO_CAST), // tray
+  );
+}
+
 export function createWaterBottle() {
   return group(
     cylinder(0.05, 0.05, 0.2, 10, material('#6fc3e8', { transparent: true, opacity: 0.6, roughness: 0.2 }), [0, 0.1, 0]),

@@ -21,6 +21,8 @@ export class Bedroom {
     this.colliders = [];
     /** World positions of interactable objects. */
     this.anchors = {};
+    /** Objects the player can carry away: id -> object. */
+    this.items = new Map();
 
     /** Things the camera may fade when they hide the player (see OcclusionSystem). */
     this.fadeables = [];
@@ -31,6 +33,7 @@ export class Bedroom {
     this.#placeFurniture();
     this.#placeDecor();
     this.#placeInteractables();
+    this.#placeItems();
     this.object.updateMatrixWorld(true);
   }
 
@@ -42,6 +45,11 @@ export class Bedroom {
   reset() {
     this.candle.setLit(true);
     this.fanSwitch.setOn(true);
+  }
+
+  /** Hides the items the player has picked up and shows the others. */
+  setCollected(ids) {
+    for (const [id, object] of this.items) object.visible = !ids.includes(id);
   }
 
   dispose() {
@@ -145,5 +153,15 @@ export class Bedroom {
     this.anchors.phone = phone.position.clone();
     this.anchors.candle = this.candle.object.position.clone().add(new THREE.Vector3(0, 0.3, 0));
     this.anchors.fanSwitch = this.fanSwitch.object.position.clone();
+  }
+
+  #placeItems() {
+    // Test spot, tucked against the pile of books on the desk. Puzzle 1 will move it into the table drawer.
+    this.#carryable(this.#place(props.createMatchbox(), 2.24, TABLE_TOP, BACK + 0.24, 0.5), 'matchbox');
+  }
+
+  /** An interactive object that can go into the inventory. Its id must be in ITEMS. */
+  #carryable(object, id) {
+    this.items.set(id, this.#interactive(object, id));
   }
 }

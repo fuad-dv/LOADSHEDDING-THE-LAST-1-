@@ -11,12 +11,12 @@ const MOVE_KEYS = {
   ArrowRight: [1, 0],
 };
 
-const ACTION_KEYS = { KeyE: 'interact', Escape: 'pause', KeyP: 'pause' };
+const ACTION_KEYS = { KeyE: 'interact', Escape: 'pause', KeyP: 'pause', KeyQ: 'cursor' };
 
 export class InputSystem {
   /**
    * @param {HTMLElement} surface element that captures the mouse
-   * @param {{ onAction: (action: 'interact' | 'pause') => void, onCaptureChange: (captured: boolean) => void }} handlers
+   * @param {{ onAction: (action: 'interact' | 'pause' | 'cursor') => void, onCaptureChange: (captured: boolean) => void }} handlers
    */
   constructor(surface, { onAction, onCaptureChange }) {
     this.surface = surface;

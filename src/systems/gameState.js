@@ -4,11 +4,13 @@
 import { START_PROGRESS } from '../data/puzzles.js';
 
 const listeners = new Set();
+const itemListeners = new Set();
 
 export const gameState = {
   flags: { ...START_PROGRESS.flags },
   battery: START_PROGRESS.battery, // percent, 0 to 100
   items: [], // ids of collected items, in the order they were picked up
+  selectedItem: null, // id of the item in the player's hand, or null
 };
 
 export function getFlag(name) {
@@ -37,18 +39,43 @@ export function setBattery(percent) {
 }
 
 export function collectItem(id) {
-  if (!hasItem(id)) gameState.items.push(id);
+  if (hasItem(id)) return;
+  gameState.items.push(id);
+  notifyItems();
+}
+
+/** Pass null to select nothing. */
+export function selectItem(id) {
+  if (id !== null && !hasItem(id)) throw new Error(`Item not collected: ${id}`);
+  if (gameState.selectedItem === id) return;
+  gameState.selectedItem = id;
+  notifyItems();
+}
+
+/**
+ * Calls `listener()` every time the collected items or the selected item change.
+ * @returns {() => void} call it to stop listening
+ */
+export function onItemsChange(listener) {
+  itemListeners.add(listener);
+  return () => itemListeners.delete(listener);
 }
 
 export function hasItem(id) {
   return gameState.items.includes(id);
 }
 
-/** Back to the start of a round. Listeners stay, and hear about each flag that goes back. */
+/** Back to the start of a round. Listeners stay, and hear about whatever goes back. */
 export function resetGameState() {
   gameState.battery = START_PROGRESS.battery;
   gameState.items.length = 0;
+  gameState.selectedItem = null;
+  notifyItems();
   for (const [name, value] of Object.entries(START_PROGRESS.flags)) setFlag(name, value);
+}
+
+function notifyItems() {
+  for (const listener of itemListeners) listener();
 }
 
 // A typo such as 'candelLit' should fail loudly, not silently create a new flag.

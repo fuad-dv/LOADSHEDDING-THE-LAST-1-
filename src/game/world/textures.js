@@ -1,0 +1,258 @@
+// Textures drawn on a canvas at load time, so the game ships no image files.
+import * as THREE from 'three';
+
+function canvasTexture(width, height, draw) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  draw(canvas.getContext('2d'), width, height);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+/** Red-oxide cement floor scored into squares, common in older Bangladeshi homes. */
+export function floorTexture() {
+  return canvasTexture(768, 640, (ctx, w, h) => {
+    ctx.fillStyle = '#a4553f';
+    ctx.fillRect(0, 0, w, h);
+    const size = 64;
+    for (let y = 0; y < h; y += size) {
+      for (let x = 0; x < w; x += size) {
+        const shade = ((x * 7 + y * 13) / size) % 5;
+        ctx.fillStyle = `rgba(40, 12, 14, ${0.03 + shade * 0.022})`;
+        ctx.fillRect(x, y, size, size);
+      }
+    }
+    ctx.strokeStyle = 'rgba(50, 18, 18, 0.5)';
+    ctx.lineWidth = 2;
+    for (let x = size; x < w; x += size) line(ctx, x, 0, x, h);
+    for (let y = size; y < h; y += size) line(ctx, 0, y, w, y);
+    ctx.strokeStyle = '#6d2f2b';
+    ctx.lineWidth = 36;
+    ctx.strokeRect(0, 0, w, h);
+  });
+}
+
+/** Woven floor mat (শীতল পাটি) with a coloured border. */
+export function matTexture() {
+  return canvasTexture(512, 384, (ctx, w, h) => {
+    ctx.fillStyle = '#d9b877';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(133, 88, 38, 0.32)';
+    for (let y = 0; y < h; y += 8) {
+      for (let x = (y / 8) % 2 ? 0 : 8; x < w; x += 16) ctx.fillRect(x, y, 8, 8);
+    }
+    ctx.lineWidth = 14;
+    ctx.strokeStyle = '#b3243f';
+    ctx.strokeRect(20, 20, w - 40, h - 40);
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = '#1f7f78';
+    ctx.strokeRect(40, 40, w - 80, h - 80);
+    ctx.fillStyle = '#b3243f';
+    for (let x = 96; x < w - 60; x += 64) {
+      for (let y = 96; y < h - 60; y += 64) diamond(ctx, x, y, 12);
+    }
+  });
+}
+
+/** Bed cover inspired by running-stitch nakshi kantha embroidery. */
+export function kanthaTexture() {
+  return canvasTexture(256, 512, (ctx, w, h) => {
+    ctx.fillStyle = '#d63f5c';
+    ctx.fillRect(0, 0, w, h);
+    ctx.lineWidth = 3;
+    ctx.setLineDash([9, 6]);
+    ctx.strokeStyle = '#ffd98a';
+    for (let inset = 12; inset <= 28; inset += 16) ctx.strokeRect(inset, inset, w - inset * 2, h - inset * 2);
+    for (let y = 84; y < h - 40; y += 86) {
+      for (let x = 74; x < w - 40; x += 108) flower(ctx, x, y);
+    }
+  });
+}
+
+/** Checked cotton lungi. */
+export function lungiTexture() {
+  return checked('#2c5fa8', 'rgba(255, 255, 255, 0.55)', 'rgba(12, 24, 66, 0.55)', 6, 2);
+}
+
+/** Red checked gamcha towel. */
+export function gamchaTexture() {
+  return checked('#d8344a', 'rgba(255, 232, 190, 0.75)', 'rgba(110, 10, 40, 0.5)', 1, 2);
+}
+
+function checked(base, light, dark, repeatX, repeatY) {
+  const texture = canvasTexture(64, 64, (ctx, w, h) => {
+    ctx.fillStyle = base;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = dark;
+    ctx.fillRect(0, 0, 24, h);
+    ctx.fillRect(0, 0, w, 24);
+    ctx.fillStyle = light;
+    ctx.fillRect(42, 0, 5, h);
+    ctx.fillRect(0, 42, w, 5);
+  });
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(repeatX, repeatY);
+  return texture;
+}
+
+/** A blacked-out neighbourhood under the moon, seen through the window. */
+export function nightViewTexture() {
+  return canvasTexture(1536, 768, (ctx, w, h) => {
+    const sky = ctx.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, '#16305f');
+    sky.addColorStop(0.6, '#4a78ad');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#dcebff';
+    for (let i = 0; i < 130; i++) ctx.fillRect((i * 397) % w, (i * 151) % 380, 2, 2);
+    ctx.fillStyle = 'rgba(214, 232, 255, 0.2)';
+    circle(ctx, 690, 296, 38);
+    ctx.fillStyle = '#f2f7ff';
+    circle(ctx, 690, 296, 25);
+
+    // Two rows of flats, the far one paler, each with a rooftop water tank.
+    for (const [colour, baseTop, seed] of [['#20396a', 400, 3], ['#0d1a36', 455, 8]]) {
+      ctx.fillStyle = colour;
+      for (let x = 0, i = seed; x < w; i++) {
+        const width = 62 + ((i * 37) % 48);
+        const top = baseTop + ((i * 53) % 75) - 30;
+        ctx.fillRect(x, top, width, h - top);
+        ctx.fillRect(x + width * 0.3, top - 14, 17, 14);
+        x += width + 5;
+      }
+    }
+    ctx.fillStyle = '#ffc861'; // the one neighbour with an IPS
+    ctx.fillRect(846, 516, 11, 14);
+  });
+}
+
+export function posterTexture() {
+  return canvasTexture(256, 340, (ctx, w, h) => {
+    ctx.fillStyle = '#0e6b4f';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#f0b429';
+    circle(ctx, w / 2, 140, 74);
+    ctx.fillStyle = '#fff3d6';
+    ctx.save();
+    ctx.translate(w / 2, 140);
+    ctx.rotate(0.6);
+    ctx.fillRect(-13, -34, 26, 92);
+    ctx.fillRect(-6, -76, 12, 44);
+    ctx.restore();
+    ctx.fillStyle = '#d8344a';
+    circle(ctx, 178, 96, 15);
+    ctx.fillStyle = '#fff3d6';
+    ctx.textAlign = 'center';
+    ctx.font = '800 38px "Baloo Da 2", sans-serif';
+    ctx.fillText('CRICKET', w / 2, 270);
+    ctx.fillRect(48, 288, w - 96, 6);
+  });
+}
+
+export function calendarTexture() {
+  return canvasTexture(200, 260, (ctx, w, h) => {
+    ctx.fillStyle = '#fbf3df';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#c42c48';
+    ctx.fillRect(0, 0, w, 84);
+    ctx.fillStyle = '#ffd98a';
+    circle(ctx, 100, 42, 22);
+    ctx.fillStyle = '#3b3340';
+    for (let row = 0; row < 5; row++) {
+      for (let col = 0; col < 7; col++) {
+        const examWeek = row === 3 && col > 1; // circled in red, naturally
+        ctx.fillStyle = examWeek ? '#d8344a' : '#4c4652';
+        ctx.fillRect(18 + col * 24, 106 + row * 28, 13, 13);
+      }
+    }
+  });
+}
+
+/** Hand-ruled exam routine. */
+export function routineTexture() {
+  return canvasTexture(256, 340, (ctx, w, h) => {
+    ctx.fillStyle = '#fbf3df';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#c42c48';
+    ctx.textAlign = 'center';
+    ctx.font = '800 34px "Baloo Da 2", sans-serif';
+    ctx.fillText('পরীক্ষার রুটিন', w / 2, 52);
+    ctx.strokeStyle = '#4c5b86';
+    ctx.lineWidth = 3;
+    for (let y = 80; y <= 310; y += 46) line(ctx, 22, y, w - 22, y);
+    for (const x of [22, 92, w - 22]) line(ctx, x, 80, x, 310);
+    ctx.fillStyle = '#4c5b86';
+    for (let row = 0; row < 5; row++) {
+      ctx.fillRect(34, 98 + row * 46, 44, 8);
+      ctx.fillRect(106, 98 + row * 46, 60 + ((row * 41) % 60), 8);
+    }
+    ctx.strokeStyle = '#d8344a';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(98, 176, 132, 38);
+  });
+}
+
+/** 1% battery on the phone's lock screen. */
+export function phoneScreenTexture() {
+  return canvasTexture(128, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#123a63';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(28, 62, 66, 36);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(97, 72, 8, 16);
+    ctx.fillStyle = '#ff4d5e';
+    ctx.fillRect(35, 69, 10, 22);
+    ctx.font = '800 58px "Baloo Da 2", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('1%', w / 2, 172);
+  });
+}
+
+/** Soft round blob used for smoke and candle glow. */
+export function softDotTexture() {
+  return canvasTexture(64, 64, (ctx, w, h) => {
+    const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
+    gradient.addColorStop(0.4, 'rgba(255, 255, 255, 0.35)');
+    gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, w, h);
+  });
+}
+
+function line(ctx, x1, y1, x2, y2) {
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+}
+
+function circle(ctx, x, y, radius) {
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function diamond(ctx, x, y, r) {
+  ctx.beginPath();
+  ctx.moveTo(x, y - r);
+  ctx.lineTo(x + r, y);
+  ctx.lineTo(x, y + r);
+  ctx.lineTo(x - r, y);
+  ctx.fill();
+}
+
+function flower(ctx, x, y) {
+  for (let i = 0; i < 6; i++) {
+    const angle = (i / 6) * Math.PI * 2;
+    ctx.strokeStyle = i % 2 ? '#8ce0d2' : '#ffe9b8';
+    ctx.beginPath();
+    ctx.ellipse(x + Math.cos(angle) * 17, y + Math.sin(angle) * 17, 14, 7, angle, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+}

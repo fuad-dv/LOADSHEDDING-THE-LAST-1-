@@ -1,0 +1,115 @@
+// In-game overlay: objective, status, interaction prompt and short messages.
+import { element } from './dom.js';
+
+const MESSAGE_SECONDS = 4;
+
+export class HUD {
+  constructor(root, { onPause }) {
+    this.element = element(`
+      <div class="hud" hidden>
+        <div class="objective" data-objective>
+          <span class="objective__box" aria-hidden="true"></span>
+          <span><strong lang="bn" data-objective-bn></strong><span data-objective-en></span></span>
+        </div>
+        <div class="hud__right">
+          <span class="battery" data-battery hidden>
+            <span class="battery__icon" aria-hidden="true"></span>
+            <span class="visually-hidden">Phone battery</span>1%
+          </span>
+          <span class="status"><span lang="bn">কারেন্ট নাই</span> Power cut</span>
+          <button type="button" class="pause-button" aria-label="বিরতি / Pause" title="Pause (Esc)"><span class="pause-button__icon" aria-hidden="true"></span><span class="pause-button__key" aria-hidden="true">Esc</span></button>
+        </div>
+        <p class="look-hint" data-look-hint hidden><span lang="bn">ক্লিক করে মাউস দিয়ে চারপাশ দেখো</span> Click to look around with the mouse</p>
+        <div class="prompt" data-prompt hidden>
+          <span class="prompt__name" data-prompt-name></span>
+          <span class="prompt__action"><kbd>E</kbd> - Interact</span>
+        </div>
+        <div class="message" data-message role="status">
+          <strong data-message-title></strong>
+          <span data-message-detail></span>
+        </div>
+      </div>
+    `);
+    const find = (name) => this.element.querySelector(`[data-${name}]`);
+    this.objective = find('objective');
+    this.objectiveBn = find('objective-bn');
+    this.objectiveEn = find('objective-en');
+    this.battery = find('battery');
+    this.prompt = find('prompt');
+    this.promptName = find('prompt-name');
+    this.lookHint = find('look-hint');
+    this.message = find('message');
+    this.messageTitle = find('message-title');
+    this.messageDetail = find('message-detail');
+    this.pauseButton = this.element.querySelector('.pause-button');
+    this.pauseButton.addEventListener('click', onPause);
+    root.append(this.element);
+    this.reset();
+  }
+
+  show() {
+    this.element.hidden = false;
+  }
+
+  hide() {
+    this.element.hidden = true;
+    this.#hideMessage();
+  }
+
+  reset() {
+    this.objective.classList.remove('is-done');
+    this.objectiveBn.textContent = 'ফোনটা খুঁজে বের করো';
+    this.objectiveEn.textContent = 'Find your phone';
+    this.battery.hidden = true;
+    this.#hideMessage();
+  }
+
+  setPaused(paused) {
+    this.element.classList.toggle('is-paused', paused);
+    if (!paused) this.pauseButton.blur(); // so Space or Enter cannot re-trigger it mid-game
+  }
+
+  /** While the cursor is free, explain how to take control of the camera. */
+  setMouseCaptured(captured) {
+    this.lookHint.hidden = captured;
+  }
+
+  completeObjective() {
+    this.objective.classList.add('is-done');
+    this.objectiveBn.textContent = 'ফোন পাওয়া গেছে';
+    this.objectiveEn.textContent = 'Phone found';
+    this.battery.hidden = false;
+  }
+
+  /** @param {{ name: string } | null} item */
+  setPrompt(item) {
+    this.prompt.hidden = !item;
+    if (item) this.promptName.textContent = item.name;
+  }
+
+  /** x and y are fractions of the window, 0 to 1. */
+  movePrompt(x, y) {
+    const left = Math.min(0.88, Math.max(0.12, x)) * window.innerWidth;
+    const top = Math.min(window.innerHeight - 150, Math.max(150, y * window.innerHeight));
+    this.prompt.style.transform = `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px) translate(-50%, calc(-100% - 22px))`;
+  }
+
+  showMessage({ title, detail, kind = 'info' }) {
+    clearTimeout(this.messageTimer);
+    this.messageTitle.textContent = title;
+    this.messageDetail.textContent = detail;
+    this.message.classList.toggle('is-danger', kind === 'danger');
+    this.message.classList.add('is-visible');
+    this.messageTimer = setTimeout(() => this.#hideMessage(), MESSAGE_SECONDS * 1000);
+  }
+
+  dispose() {
+    clearTimeout(this.messageTimer);
+    this.element.remove();
+  }
+
+  #hideMessage() {
+    clearTimeout(this.messageTimer);
+    this.message.classList.remove('is-visible');
+  }
+}

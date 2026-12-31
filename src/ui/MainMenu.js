@@ -1,0 +1,44 @@
+// Start screen, shown over the live 3D bedroom.
+import { element } from './dom.js';
+
+export class MainMenu {
+  constructor(root, { onStart }) {
+    this.element = element(`
+      <section class="menu" hidden aria-labelledby="game-title">
+        <div class="menu__panel">
+          <h1 id="game-title" class="title">
+            <span class="title__main">LOADSHEDDING:</span>
+            <span class="title__sub">THE LAST <span class="title__battery">1%</span></span>
+          </h1>
+          <p class="tagline" lang="bn">বিদ্যুৎ নাই, চার্জ নাই, শান্তি নাই!</p>
+          <button type="button" class="button button--primary" data-start>
+            <span lang="bn">খেলা শুরু</span> Start game
+          </button>
+          <ul class="controls" aria-label="Controls">
+            <li><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span> <span lang="bn">হাঁটো</span> Move</li>
+            <li><span class="keys"><kbd>Mouse</kbd></span> <span lang="bn">চারপাশ দেখো</span> Look around</li>
+            <li><span class="keys"><kbd>E</kbd></span> <span lang="bn">ব্যবহার করো</span> Interact</li>
+            <li><span class="keys"><kbd>Esc</kbd></span> <span lang="bn">বিরতি</span> Pause</li>
+          </ul>
+          <p class="touch-note"><span lang="bn">কিবোর্ড আর মাউস লাগবে।</span> This version needs a keyboard and mouse.</p>
+        </div>
+      </section>
+    `);
+    this.startButton = this.element.querySelector('[data-start]');
+    this.startButton.addEventListener('click', onStart);
+    root.append(this.element);
+  }
+
+  show() {
+    this.element.hidden = false;
+    this.startButton.focus({ preventScroll: true });
+  }
+
+  hide() {
+    this.element.hidden = true;
+  }
+
+  dispose() {
+    this.element.remove();
+  }
+}

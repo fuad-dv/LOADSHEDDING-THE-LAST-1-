@@ -1,0 +1,141 @@
+// Assembles the bedroom: places every object, and describes to the rest of the
+// game what is solid (`colliders`) and where the usable things are (`anchors`).
+import * as THREE from 'three';
+import { PLAYER, ROOM } from '../config.js';
+import { disposeObject } from '../utils/dispose.js';
+import { createRoomShell, placeOnWall } from './RoomShell.js';
+import { createLighting } from './Lighting.js';
+import * as furniture from './furniture.js';
+import * as props from './props.js';
+
+const BACK = -ROOM.depth / 2;
+const LEFT = -ROOM.width / 2;
+const TABLE_TOP = 0.78;
+
+export class Bedroom {
+  constructor() {
+    this.object = new THREE.Group();
+    this.object.name = 'bedroom';
+
+    /** Solid furniture as floor rectangles: { minX, maxX, minZ, maxZ } */
+    this.colliders = [];
+    /** World positions of interactable objects. */
+    this.anchors = {};
+
+    /** Things the camera may fade when they hide the player (see OcclusionSystem). */
+    this.fadeables = [];
+
+    const shell = createRoomShell();
+    this.object.add(shell.object, createLighting());
+    for (const [wall, object] of Object.entries(shell.walls)) this.fadeables.push({ object, wall, isWall: true });
+    this.#placeFurniture();
+    this.#placeDecor();
+    this.#placeInteractables();
+    this.object.updateMatrixWorld(true);
+  }
+
+  update(time) {
+    this.candle.update(time);
+    this.coil.update(time);
+  }
+
+  reset() {
+    this.candle.setLit(true);
+    this.fanSwitch.setOn(true);
+  }
+
+  dispose() {
+    disposeObject(this.object);
+  }
+
+  #place(object, x, y, z, rotationY = 0) {
+    object.position.set(x, y, z);
+    object.rotation.y = rotationY;
+    this.object.add(object);
+    return object;
+  }
+
+  /** Like #place, for large pieces that can block the camera's view. */
+  #placeFadeable(object, x, y, z, rotationY = 0) {
+    this.fadeables.push({ object });
+    return this.#place(object, x, y, z, rotationY);
+  }
+
+  #hang(object, wall, along, y) {
+    this.fadeables.push({ object, wall });
+    this.object.add(placeOnWall(object, wall, along, y));
+    return object;
+  }
+
+  #solid(x, z, width, depth) {
+    const rect = { minX: x - width / 2, maxX: x + width / 2, minZ: z - depth / 2, maxZ: z + depth / 2 };
+
+    // Close any gap to a wall that the player is too wide for, so nobody gets wedged in it.
+    const gap = PLAYER.radius * 2;
+    if (rect.minX - LEFT < gap) rect.minX = LEFT;
+    if (-LEFT - rect.maxX < gap) rect.maxX = -LEFT;
+    if (rect.minZ - BACK < gap) rect.minZ = BACK;
+    if (-BACK - rect.maxZ < gap) rect.maxZ = -BACK;
+    this.colliders.push(rect);
+  }
+
+  #placeFurniture() {
+    this.#placeFadeable(furniture.createBed(), LEFT + 0.62, 0, BACK + 1.13);
+    this.#solid(LEFT + 0.62, BACK + 1.13, 1.17, 2.2);
+
+    this.#placeFadeable(furniture.createStudyTable(), 1.95, 0, BACK + 0.4);
+    this.#solid(1.95, BACK + 0.4, 1.5, 0.74);
+
+    this.#placeFadeable(furniture.createChair(), 2.35, 0, -1.2, 0.35);
+    this.#solid(2.35, -1.2, 0.46, 0.46);
+
+    this.#placeFadeable(furniture.createStool('#2f8f88'), -1.33, 0, BACK + 0.32);
+    this.#solid(-1.33, BACK + 0.32, 0.36, 0.36);
+
+    this.#placeFadeable(furniture.createStool('#f0a52e'), 2.4, 0, 0.75);
+    this.#solid(2.4, 0.75, 0.36, 0.36);
+
+    this.#placeFadeable(furniture.createCeilingFan(), 0, ROOM.height - 0.5, 0);
+  }
+
+  #placeDecor() {
+    this.#hang(furniture.createWallShelf(), 'back', 1.95, 1.62);
+    this.#hang(furniture.createWallHook(), 'left', 0.35, 1.75);
+
+    this.#place(props.createFloorMat(), 0.55, 0, 0.45);
+    this.#place(props.createDeskBooks(), 2.45, TABLE_TOP, BACK + 0.3);
+    this.#place(props.createOpenNotebook(), 1.98, TABLE_TOP, BACK + 0.48, -0.12);
+    this.#place(props.createWaterBottle(), 1.36, TABLE_TOP, BACK + 0.22);
+    this.#place(props.createHandFan(), 2.4, 0.47, 0.75, 2.5);
+    this.#place(props.createPottedPlant(), 0.52, 1.0, BACK + 0.1);
+
+    const bat = this.#place(props.createCricketBat(), 2.86, 0.02, BACK + 0.24);
+    bat.rotation.x = -0.18;
+
+    this.#place(props.createFootball(), 2.55, 0, 2.05, 0.5);
+    this.#solid(2.55, 2.05, 0.2, 0.2);
+
+    this.#hang(props.createPoster(), 'left', -0.75, 1.75);
+    this.#hang(props.createCalendar(), 'left', -1.7, 1.82);
+    this.#hang(props.createWallClock(), 'back', -1.45, 2.1);
+    this.#hang(props.createTubeLight(), 'right', 0.2, 2.35);
+    this.#hang(props.createExamRoutine(), 'right', -1.1, 1.6);
+
+    this.coil = props.createMosquitoCoil();
+    this.#place(this.coil.object, -1.55, 0, 0.1);
+  }
+
+  #placeInteractables() {
+    const phone = this.#place(props.createPhone(), 1.6, TABLE_TOP, BACK + 0.56, 0.2);
+
+    this.candle = props.createCandle();
+    this.#place(this.candle.object, -1.33, 0.465, BACK + 0.32);
+
+    this.fanSwitch = props.createFanSwitch();
+    this.#hang(this.fanSwitch.object, 'left', 0.85, 1.3);
+
+    this.anchors.phone = phone.position.clone();
+    this.anchors.candle = this.candle.object.position.clone().add(new THREE.Vector3(0, 0.3, 0));
+    this.anchors.fanSwitch = this.fanSwitch.object.position.clone();
+  }
+}

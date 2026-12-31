@@ -1,0 +1,110 @@
+// Large pieces. Each function returns a group whose origin sits on the floor.
+import * as THREE from 'three';
+import { box, cylinder, group, material, mesh } from '../utils/build.js';
+import { gamchaTexture, kanthaTexture } from './textures.js';
+
+export function createBed() {
+  const wood = material('#6b3f28');
+  const sheet = material('#e8e0cc');
+  const cover = new THREE.MeshStandardMaterial({ map: kanthaTexture(), roughness: 0.95 });
+  const pillow = material('#f5c451');
+  const bed = group();
+
+  bed.add(box([1.15, 0.12, 2.1], wood, [0, 0.3, 0]));
+  bed.add(box([1.15, 0.85, 0.08], wood, [0, 0.5, -1.05]));
+  bed.add(box([1.15, 0.5, 0.08], wood, [0, 0.32, 1.05]));
+  for (const x of [-0.5, 0.5]) for (const z of [-0.95, 0.95]) bed.add(box([0.09, 0.3, 0.09], wood, [x, 0.15, z]));
+  bed.add(box([1.06, 0.18, 2.0], sheet, [0, 0.44, 0]));
+  bed.add(box([1.12, 0.06, 1.28], cover, [0, 0.535, 0.34]));
+
+  const cushion = box([0.74, 0.14, 0.4], pillow, [0, 0.6, -0.72]);
+  cushion.rotation.x = 0.16;
+  bed.add(cushion);
+
+  // Tin trunk stored underneath.
+  bed.add(box([0.62, 0.2, 0.5], material('#2b6f8f', { metalness: 0.4 }), [0.2, 0.11, 0.35], { cast: false }));
+  return bed;
+}
+
+export function createStudyTable() {
+  const top = material('#a86d3f');
+  const leg = material('#6b3f28');
+  const table = group();
+  table.add(box([1.5, 0.06, 0.72], top, [0, 0.75, 0]));
+  table.add(box([1.36, 0.12, 0.04], leg, [0, 0.66, 0.3]));
+  for (const x of [-0.68, 0.68]) for (const z of [-0.29, 0.29]) table.add(box([0.07, 0.72, 0.07], leg, [x, 0.36, z]));
+  return table;
+}
+
+export function createChair() {
+  const plastic = material('#c8323f');
+  const chair = group();
+  chair.add(box([0.42, 0.05, 0.42], plastic, [0, 0.44, 0]));
+  for (const x of [-0.17, 0.17]) {
+    for (const z of [-0.17, 0.17]) chair.add(box([0.05, 0.44, 0.05], plastic, [x, 0.22, z]));
+    chair.add(box([0.05, 0.46, 0.04], plastic, [x, 0.69, 0.19]));
+  }
+  for (const y of [0.64, 0.76, 0.88]) chair.add(box([0.38, 0.07, 0.03], plastic, [0, y, 0.19]));
+  return chair;
+}
+
+export function createStool(color) {
+  const plastic = material(color);
+  const stool = group(cylinder(0.17, 0.19, 0.05, 10, plastic, [0, 0.44, 0]));
+  for (let i = 0; i < 4; i++) {
+    const angle = Math.PI / 4 + (i * Math.PI) / 2;
+    const leg = box([0.05, 0.44, 0.05], plastic, [Math.cos(angle) * 0.16, 0.21, Math.sin(angle) * 0.16]);
+    leg.rotation.y = -angle;
+    stool.add(leg);
+  }
+  return stool;
+}
+
+export function createCeilingFan() {
+  const metal = material('#d9dfe2', { metalness: 0.25, roughness: 0.5 });
+  const blade = material('#b98a5a');
+  const fan = group();
+  fan.add(cylinder(0.025, 0.025, 0.42, 6, metal, [0, 0.27, 0]));
+  fan.add(cylinder(0.05, 0.09, 0.08, 8, metal, [0, 0.46, 0]));
+  fan.add(cylinder(0.15, 0.12, 0.12, 12, metal, [0, 0, 0]));
+  for (let i = 0; i < 3; i++) {
+    const arm = group(
+      box([0.16, 0.015, 0.05], metal, [0.2, 0, 0]),
+      box([0.56, 0.015, 0.14], blade, [0.54, 0, 0]),
+    );
+    arm.children[1].rotation.x = 0.18;
+    arm.rotation.y = 0.35 + (i * Math.PI * 2) / 3;
+    fan.add(arm);
+  }
+  return fan;
+}
+
+export function createWallShelf() {
+  const wood = material('#6b3f28');
+  const shelf = group(box([1.1, 0.045, 0.24], wood, [0, 0, 0.12]));
+  for (const x of [-0.42, 0.42]) shelf.add(box([0.04, 0.16, 0.18], wood, [x, -0.09, 0.09]));
+
+  const colours = ['#d8344a', '#f0a52e', '#2f8f88', '#3d63ae', '#e9dfc4', '#8d3b72', '#4c9a55'];
+  let x = -0.48;
+  for (let i = 0; i < 9; i++) {
+    const width = 0.045 + (i % 3) * 0.013;
+    const height = 0.22 + ((i * 5) % 4) * 0.025;
+    shelf.add(box([width, height, 0.17], material(colours[i % colours.length]), [x + width / 2, height / 2 + 0.022, 0.12]));
+    x += width + 0.006;
+  }
+
+  const trophy = material('#f0b429', { metalness: 0.6, roughness: 0.35 });
+  shelf.add(cylinder(0.05, 0.06, 0.05, 8, material('#33231f'), [0.36, 0.047, 0.12]));
+  shelf.add(cylinder(0.02, 0.02, 0.08, 6, trophy, [0.36, 0.11, 0.12]));
+  shelf.add(cylinder(0.075, 0.03, 0.12, 8, trophy, [0.36, 0.2, 0.12]));
+  return shelf;
+}
+
+export function createWallHook() {
+  const cloth = new THREE.MeshStandardMaterial({ map: gamchaTexture(), roughness: 1 });
+  const wood = material('#4b2d20');
+  const result = group(box([0.6, 0.07, 0.03], wood, [0, 0, 0.015]));
+  for (const x of [-0.2, 0.02, 0.22]) result.add(box([0.02, 0.05, 0.08], wood, [x, 0, 0.05]));
+  result.add(mesh(new THREE.BoxGeometry(0.24, 0.72, 0.05), cloth, [-0.18, -0.36, 0.06]));
+  return result;
+}

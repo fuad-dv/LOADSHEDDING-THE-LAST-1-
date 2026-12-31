@@ -2,11 +2,15 @@
 import './styles/main.css';
 import { Game } from './game/Game.js';
 
+// First of all, so that it can also show errors while the game loads.
+if (import.meta.env.DEV) (await import('./ui/touchDebug.js')).showTouchDebug();
+
 const canvas = document.querySelector('#scene');
 const uiRoot = document.querySelector('#ui');
 
 // The phone and poster textures draw text on a canvas, so their font must be ready.
-await document.fonts.load('800 40px "Baloo Da 2"').catch(() => {});
+// The sample text makes the browser load both the Bangla and the Latin file.
+await document.fonts.load('800 40px "Baloo Da 2"', 'পরীক্ষা Exam').catch(() => {});
 
 try {
   const game = new Game({ canvas, uiRoot });

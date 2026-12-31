@@ -21,7 +21,7 @@ export class MainMenu {
             <li><span class="keys"><kbd>Q</kbd></span> <span lang="bn">মাউস ছাড়ো</span> Free the mouse</li>
             <li><span class="keys"><kbd>Esc</kbd></span> <span lang="bn">বিরতি</span> Pause</li>
           </ul>
-          <p class="touch-note"><span lang="bn">কিবোর্ড আর মাউস লাগবে।</span> This version needs a keyboard and mouse.</p>
+          <p class="touch-note"><span lang="bn">বাঁয়ে জয়স্টিক দিয়ে হাঁটো, স্ক্রিন টেনে চারপাশ দেখো, জিনিসে ট্যাপ করো।</span> Walk with the left stick, drag to look around, tap things to use them.</p>
         </div>
       </section>
     `);

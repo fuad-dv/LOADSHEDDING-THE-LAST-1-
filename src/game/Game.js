@@ -12,11 +12,14 @@ import { ThirdPersonCamera } from './systems/ThirdPersonCamera.js';
 import { MainMenu } from '../ui/MainMenu.js';
 import { PauseMenu } from '../ui/PauseMenu.js';
 import { HUD } from '../ui/HUD.js';
-import { OBJECT_NAMES } from '../data/puzzles.js';
-import { gameState, onItemsChange, resetGameState } from '../systems/gameState.js';
-import { pickUp, toggleSelected } from '../systems/inventory.js';
+import { LockDialog } from '../ui/LockDialog.js';
+import { CloseUpDialog } from '../ui/CloseUpDialog.js';
+import { CLOSE_UPS, LOCKS, OBJECT_NAMES } from '../data/puzzles.js';
+import { gameState, onFlagChange, onItemsChange, resetGameState } from '../systems/gameState.js';
+import { toggleSelected } from '../systems/inventory.js';
+import { PuzzleSystem } from '../systems/puzzleSystem.js';
 
-export const State = Object.freeze({ MENU: 'menu', PLAYING: 'playing', PAUSED: 'paused' });
+export const State = Object.freeze({ MENU: 'menu', PLAYING: 'playing', PAUSED: 'paused', DIALOG: 'dialog' });
 
 export class Game {
   constructor({ canvas, uiRoot }) {
@@ -53,11 +56,23 @@ export class Game {
     });
 
     this.menu = new MainMenu(uiRoot, { onStart: () => this.play() });
-    this.hud = new HUD(uiRoot, { onPause: () => this.pause(), onSelectItem: toggleSelected });
+    this.hud = new HUD(uiRoot, { onPause: () => this.pause(), onSelectItem: toggleSelected, onStick: (x, y) => this.input.setStick(x, y) });
     this.pauseMenu = new PauseMenu(uiRoot, {
       onResume: () => this.resume(),
       onRestart: () => this.play(),
       onQuit: () => this.quitToMenu(),
+    });
+
+    this.dialog = null; // the open window, if any
+    this.lockDialog = new LockDialog(uiRoot, {
+      onCode: (id, code) => this.puzzles.tryCode(id, code),
+      onClose: () => this.#closeDialog(),
+    });
+    this.closeUpDialog = new CloseUpDialog(uiRoot, { onClose: () => this.#closeDialog() });
+    this.puzzles = new PuzzleSystem({
+      showMessage: (message) => this.hud.showMessage(message),
+      openLock: (id) => this.#openDialog(this.lockDialog, id, LOCKS[id]),
+      openCloseUp: (id) => this.#openDialog(this.closeUpDialog, CLOSE_UPS[id], this.bedroom.pictures[id]),
     });
 
     this.interaction = new InteractionSystem((item) => this.hud.setPrompt(item));
@@ -65,14 +80,11 @@ export class Game {
 
     // Picked-up items leave the room; a restart brings them back.
     this.stopItemSync = onItemsChange(() => this.bedroom.setCollected(gameState.items));
+    this.stopFlagSync = onFlagChange(() => this.bedroom.showProgress(gameState.flags));
 
-    // Tapping an item picks it up. Other objects only report for now; puzzles will hook in here.
     this.picker = new PointerPicker(canvas, this.view.camera, this.bedroom.object, {
       onHover: (id) => id && console.log(`[hover] ${id}: ${OBJECT_NAMES[id]}`),
-      onTap: (id) => {
-        console.log(`[tap] ${id}: ${OBJECT_NAMES[id]}`);
-        pickUp(id);
-      },
+      onTap: (id) => this.#use(id),
     });
 
     const { signal } = this.listeners;
@@ -95,6 +107,8 @@ export class Game {
     this.player.reset();
     this.view.snapBehind(this.player);
     this.bedroom.reset();
+    this.bedroom.showProgress(gameState.flags);
+    this.puzzles.reset();
     this.fanSwitchOn = true;
     this.hud.reset();
     this.menu.hide();
@@ -135,10 +149,13 @@ export class Game {
     this.#runLoop(false);
     this.listeners.abort();
     this.stopItemSync();
+    this.stopFlagSync();
     this.input.dispose();
     this.picker.dispose();
     this.menu.dispose();
     this.pauseMenu.dispose();
+    this.lockDialog.dispose();
+    this.closeUpDialog.dispose();
     this.hud.dispose();
     this.player.dispose();
     this.bedroom.dispose();
@@ -156,46 +173,55 @@ export class Game {
     this.#runLoop(true);
   }
 
-  #registerInteractables() {
-    const { anchors, candle, fanSwitch } = this.bedroom;
+  /** Opens a window over the game. The room keeps running behind it, but takes no input. */
+  #openDialog(dialog, ...content) {
+    this.state = State.DIALOG;
+    this.dialog = dialog;
+    this.input.setEnabled(false);
+    this.picker.setEnabled(false);
+    this.input.releaseMouse();
+    dialog.open(...content);
+  }
 
-    this.interaction.add({
-      id: 'phone',
-      name: OBJECT_NAMES.phone,
-      position: anchors.phone,
-      radius: 0.95,
-      onInteract: () => {
+  #closeDialog() {
+    if (this.state !== State.DIALOG) return;
+    this.dialog.hide();
+    this.dialog = null;
+    this.#enterPlaying();
+  }
+
+  /** Tapping an object and pressing E next to it both end up here. */
+  #use(id) {
+    if (!this.puzzles.use(id)) this.actions[id]?.();
+  }
+
+  #registerInteractables() {
+    const { anchors, fanSwitch } = this.bedroom;
+
+    // Objects that do something of their own when no puzzle rule applies.
+    this.actions = {
+      phone: () => {
         this.hud.completeObjective();
         this.hud.showMessage({ title: 'Battery: 1%', detail: 'চার্জার আছে, কারেন্ট নাই। Charger, but no current.', kind: 'danger' });
       },
-    });
-
-    this.interaction.add({
-      id: 'candle',
-      name: OBJECT_NAMES.candle,
-      position: anchors.candle,
-      radius: 0.85,
-      onInteract: () => {
-        candle.setLit(!candle.lit);
-        this.hud.showMessage(
-          candle.lit
-            ? { title: 'মোমবাতি জ্বলছে', detail: 'Candle lit. Romantic, minus the romance.' }
-            : { title: 'মোমবাতি নিভে গেল', detail: 'Candle out. The mosquitoes approve.' },
-        );
-      },
-    });
-
-    this.interaction.add({
-      id: 'fan-switch',
-      name: OBJECT_NAMES['fan-switch'],
-      position: anchors.fanSwitch,
-      radius: 0.8,
-      onInteract: () => {
+      'fan-switch': () => {
         this.fanSwitchOn = !this.fanSwitchOn;
         fanSwitch.setOn(this.fanSwitchOn);
         this.hud.showMessage({ title: 'কারেন্ট নাই!', detail: `Switch ${this.fanSwitchOn ? 'on' : 'off'}. The fan does not care.` });
       },
-    });
+    };
+
+    // Where the E key works. Tapping works on every interactive object, from any distance.
+    const reachable = [
+      ['phone', anchors.phone, 0.95],
+      ['candle', anchors.candle, 0.85],
+      ['fan-switch', anchors.fanSwitch, 0.8],
+      ['desk-drawer', anchors.drawer, 0.8],
+      ['exam-routine', anchors.examRoutine, 0.9],
+    ];
+    for (const [id, position, radius] of reachable) {
+      this.interaction.add({ id, name: OBJECT_NAMES[id], position, radius, onInteract: () => this.#use(id) });
+    }
   }
 
   #onAction(action) {
@@ -207,6 +233,7 @@ export class Game {
       if (performance.now() - this.lockLostAt < 300) return;
       if (this.state === State.PLAYING) this.pause();
       else if (this.state === State.PAUSED) this.resume();
+      else if (this.state === State.DIALOG) this.#closeDialog();
     }
   }
 
@@ -222,6 +249,8 @@ export class Game {
 
   #onMouseCapture(captured) {
     this.hud.setMouseCaptured(captured);
+    // The browser captures with a delay; a window may have opened since the click.
+    if (captured && this.state !== State.PLAYING) this.input.releaseMouse();
     // Losing the mouse normally means Esc, which pauses. Q is the exception.
     const onPurpose = this.freeingCursor;
     this.freeingCursor = false;
@@ -247,7 +276,7 @@ export class Game {
     this.view.toWorld(this.moveInput, this.moveDirection);
     this.player.update(delta, this.moveDirection, this.collision);
     this.bedroom.update(this.elapsed);
-    this.view.update(delta, this.player, this.moveInput.lengthSq() > 0, !playing);
+    this.view.update(delta, this.player, this.moveInput.lengthSq() > 0, this.state === State.MENU);
     this.occlusion.update(delta, this.view.camera.position, this.player.position);
 
     if (playing) {

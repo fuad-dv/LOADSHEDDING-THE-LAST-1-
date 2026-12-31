@@ -36,6 +36,43 @@ export function createStudyTable() {
   return table;
 }
 
+/** Drawer with a code lock on its front. Goes inside the study table, facing +z. */
+export function createDeskDrawer() {
+  const wood = material('#8a5630');
+  const inside = material('#d9b98a');
+  const object = group(
+    box([0.5, 0.15, 0.03], wood, [0, 0, 0.015]),
+    box([0.46, 0.01, 0.3], inside, [0, -0.06, -0.15], { cast: false }),
+    box([0.01, 0.1, 0.3], inside, [-0.225, -0.01, -0.15], { cast: false }),
+    box([0.01, 0.1, 0.3], inside, [0.225, -0.01, -0.15], { cast: false }),
+    box([0.15, 0.07, 0.025], material('#f0b429', { metalness: 0.5, roughness: 0.4 }), [0, 0, 0.04], { cast: false }),
+  );
+  const dial = material('#23283a');
+  for (const x of [-0.045, 0, 0.045]) object.add(box([0.034, 0.048, 0.012], dial, [x, 0, 0.052], { cast: false }));
+
+  const SLIDE = 0.2; // metres
+  const SPEED = 7;
+  let closedAt = null;
+  let open = false;
+  let amount = 0; // 0 = closed, 1 = open
+  let lastTime = 0;
+
+  return {
+    object,
+    /** `instantly` skips the sliding, for a new round. */
+    setOpen(value, instantly = false) {
+      open = value;
+      if (instantly) amount = open ? 1 : 0;
+    },
+    update(time) {
+      closedAt ??= object.position.z;
+      amount += ((open ? 1 : 0) - amount) * (1 - Math.exp(-SPEED * (time - lastTime)));
+      lastTime = time;
+      object.position.z = closedAt + amount * SLIDE;
+    },
+  };
+}
+
 export function createChair() {
   const plastic = material('#c8323f');
   const chair = group();

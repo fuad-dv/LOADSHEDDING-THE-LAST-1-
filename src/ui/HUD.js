@@ -1,11 +1,12 @@
 // In-game overlay: objective, status, interaction prompt and short messages.
 import { element } from './dom.js';
 import { InventoryBar } from './InventoryBar.js';
+import { Joystick } from './Joystick.js';
 
 const MESSAGE_SECONDS = 4;
 
 export class HUD {
-  constructor(root, { onPause, onSelectItem }) {
+  constructor(root, { onPause, onSelectItem, onStick }) {
     this.element = element(`
       <div class="hud" hidden>
         <div class="objective" data-objective>
@@ -46,6 +47,7 @@ export class HUD {
     this.messageDetail = find('message-detail');
     this.pauseButton = this.element.querySelector('.pause-button');
     this.pauseButton.addEventListener('click', onPause);
+    this.joystick = new Joystick(this.element, onStick);
     this.inventory = new InventoryBar(this.element, { onSelect: onSelectItem });
     root.append(this.element);
     this.reset();
@@ -56,6 +58,7 @@ export class HUD {
   }
 
   hide() {
+    this.joystick.release();
     this.element.hidden = true;
     this.#hideMessage();
   }
@@ -70,6 +73,7 @@ export class HUD {
 
   setPaused(paused) {
     this.element.classList.toggle('is-paused', paused);
+    if (paused) this.joystick.release();
     if (!paused) this.pauseButton.blur(); // so Space or Enter cannot re-trigger it mid-game
   }
 

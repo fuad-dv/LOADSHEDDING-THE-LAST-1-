@@ -56,6 +56,9 @@ export class PointerPicker {
     surface.addEventListener('pointermove', (event) => this.#onMove(event), { signal });
     surface.addEventListener('pointerdown', (event) => this.#onDown(event), { signal });
     surface.addEventListener('pointerup', (event) => this.#onUp(event), { signal });
+    // After a touch the browser also sends a mouse click to the same spot. If the tap just
+    // opened a window, that click would press a button in it, so cancel it.
+    surface.addEventListener('touchend', (event) => event.preventDefault(), { signal, passive: false });
     surface.addEventListener('pointercancel', () => this.#forget(), { signal });
     surface.addEventListener('pointerleave', (event) => event.pointerType === 'mouse' && this.#forget(), { signal });
   }
@@ -96,16 +99,20 @@ export class PointerPicker {
   }
 
   #onMove(event) {
-    if (this.enabled && event.isPrimary) this.pointer = this.#read(event);
+    // A finger only counts while it is the one that pressed; a mouse always does.
+    if (!this.enabled || (event.pointerType === 'touch' && event.pointerId !== this.press?.id)) return;
+    this.pointer = this.#read(event);
   }
 
   #onDown(event) {
-    if (!this.enabled || !event.isPrimary || event.button !== 0) return;
-    this.pointer = this.press = this.#read(event);
+    // Not `isPrimary`: with a thumb on the joystick, the tapping finger is the second one.
+    if (!this.enabled || event.button !== 0) return;
+    this.pointer = this.#read(event);
+    this.press = { ...this.pointer, id: event.pointerId };
   }
 
   #onUp(event) {
-    if (!this.enabled || !event.isPrimary || !this.press) return;
+    if (!this.enabled || event.pointerId !== this.press?.id) return;
     const { press } = this;
     // The first click also captures the mouse, so only compare positions if it was free.
     const moved = this.#mouseCaptured ? 0 : Math.hypot(event.clientX - press.x, event.clientY - press.y);

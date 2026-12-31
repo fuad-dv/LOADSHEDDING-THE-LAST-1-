@@ -23,28 +23,39 @@ export class Bedroom {
     this.anchors = {};
     /** Objects the player can carry away: id -> object. */
     this.items = new Map();
+    /** Pictures the player can look at up close: id -> canvas. */
+    this.pictures = {};
 
     /** Things the camera may fade when they hide the player (see OcclusionSystem). */
     this.fadeables = [];
 
     const shell = createRoomShell();
-    this.object.add(shell.object, createLighting());
+    this.lighting = createLighting();
+    this.object.add(shell.object, this.lighting.object);
     for (const [wall, object] of Object.entries(shell.walls)) this.fadeables.push({ object, wall, isWall: true });
     this.#placeFurniture();
     this.#placeDecor();
     this.#placeInteractables();
-    this.#placeItems();
     this.object.updateMatrixWorld(true);
   }
 
   update(time) {
     this.candle.update(time);
     this.coil.update(time);
+    this.drawer.update(time);
   }
 
+  /** The look for the start screen: everything untouched, with the candle on for the mood. */
   reset() {
-    this.candle.setLit(true);
+    this.#setCandle(true);
+    this.drawer.setOpen(false, true);
     this.fanSwitch.setOn(true);
+  }
+
+  /** Makes the room match the progress flags in the game state. */
+  showProgress(flags) {
+    this.#setCandle(flags.candleLit);
+    this.drawer.setOpen(flags.drawerUnlocked);
   }
 
   /** Hides the items the player has picked up and shows the others. */
@@ -54,6 +65,11 @@ export class Bedroom {
 
   dispose() {
     disposeObject(this.object);
+  }
+
+  #setCandle(lit) {
+    this.candle.setLit(lit);
+    this.lighting.setBright(lit);
   }
 
   #place(object, x, y, z, rotationY = 0) {
@@ -98,7 +114,10 @@ export class Bedroom {
     this.#placeFadeable(furniture.createBed(), LEFT + 0.62, 0, BACK + 1.13);
     this.#solid(LEFT + 0.62, BACK + 1.13, 1.17, 2.2);
 
-    this.#placeFadeable(furniture.createStudyTable(), 1.95, 0, BACK + 0.4);
+    const table = this.#placeFadeable(furniture.createStudyTable(), 1.95, 0, BACK + 0.4);
+    this.drawer = furniture.createDeskDrawer();
+    this.drawer.object.position.set(0.08, 0.64, 0.325); // on the table's front edge
+    table.add(this.#interactive(this.drawer.object, 'desk-drawer')); // so it fades with the table
     this.#solid(1.95, BACK + 0.4, 1.5, 0.74);
 
     this.#placeFadeable(furniture.createChair(), 2.35, 0, -1.2, 0.35);
@@ -134,7 +153,10 @@ export class Bedroom {
     this.#hang(props.createCalendar(), 'left', -1.7, 1.82);
     this.#hang(props.createWallClock(), 'back', -1.45, 2.1);
     this.#hang(props.createTubeLight(), 'right', 0.2, 2.35);
-    this.#interactive(this.#hang(props.createExamRoutine(), 'right', -1.1, 1.6), 'exam-routine');
+    const routine = this.#hang(props.createExamRoutine(), 'right', -1.1, 1.6);
+    this.#interactive(routine, 'exam-routine');
+    this.anchors.examRoutine = routine.position.clone();
+    this.pictures['exam-routine'] = routine.material.map.image;
 
     this.coil = props.createMosquitoCoil();
     this.#interactive(this.#place(this.coil.object, -1.55, 0, 0.1), 'mosquito-coil');
@@ -153,14 +175,13 @@ export class Bedroom {
     this.anchors.phone = phone.position.clone();
     this.anchors.candle = this.candle.object.position.clone().add(new THREE.Vector3(0, 0.3, 0));
     this.anchors.fanSwitch = this.fanSwitch.object.position.clone();
+    this.anchors.drawer = new THREE.Vector3(2.03, 0.7, BACK + 0.75);
   }
 
-  #placeItems() {
-    // Test spot, tucked against the pile of books on the desk. Puzzle 1 will move it into the table drawer.
-    this.#carryable(this.#place(props.createMatchbox(), 2.24, TABLE_TOP, BACK + 0.24, 0.5), 'matchbox');
-  }
-
-  /** An interactive object that can go into the inventory. Its id must be in ITEMS. */
+  /**
+   * An interactive object lying in the room that can go into the inventory. Its id must be
+   * in ITEMS. Unused since the matchbox moved into the drawer; later items will need it.
+   */
   #carryable(object, id) {
     this.items.set(id, this.#interactive(object, id));
   }

@@ -26,6 +26,10 @@
 body {
   margin: 0;
   overflow: hidden;
+  overscroll-behavior: none; /* no pull-to-refresh */
+  -webkit-user-select: none; /* a held finger must not select text */
+  user-select: none;
+  -webkit-touch-callout: none;
   background: var(--night);
   color: var(--cream);
   font: 400 16px/1.45 var(--body);
@@ -101,7 +105,8 @@ kbd {
 .controls li { display: flex; align-items: center; gap: 8px; }
 .keys { display: flex; gap: 4px; min-width: 132px; }
 .touch-note { display: none; margin-top: 18px; color: var(--marigold); }
-@media (hover: none) and (pointer: coarse) { .touch-note { display: block; } }
+.touch .touch-note { display: block; }
+.touch .controls { display: none; }
 
 /* Pause */
 .pause {
@@ -117,6 +122,37 @@ kbd {
 .pause h2 { font: 800 1.9rem/1.2 var(--display); }
 .pause p { margin: 4px 0 20px; color: var(--muted); }
 .pause .button + .button { margin-top: 10px; }
+
+/* Windows over the game: keypad and close-up picture */
+.dialog {
+  width: min(340px, calc(100vw - 24px));
+  max-height: calc(100dvh - 16px);
+  margin: auto;
+  padding: 18px;
+  overflow: auto;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  color: var(--cream);
+  text-align: center;
+}
+.dialog::backdrop { background: rgb(6 10 24 / 0.62); }
+.dialog h2 { font: 800 1.3rem/1.3 var(--display); }
+.dialog .button { touch-action: manipulation; }
+.close-up { margin: 10px 0 12px; }
+.close-up canvas { display: block; max-width: 100%; max-height: calc(100dvh - 170px); margin: auto; border-radius: 6px; }
+.lock__code { margin: 6px 0; color: var(--marigold); font: 800 2.4rem/1.2 var(--display); letter-spacing: 0.35em; text-indent: 0.35em; }
+.lock__text { min-height: 4.6em; }
+.lock__text strong, .lock__text span { display: block; }
+.lock__text span { color: var(--muted); font-size: 0.9rem; }
+.lock__text.is-danger strong { color: #ff8792; }
+.lock__keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+.lock__key { padding: 8px 0; font-size: 1.3rem; }
+/* Phone held sideways: keys beside the text, so nothing needs scrolling. */
+@media (max-height: 520px) {
+  .dialog:has(.lock__keys)[open] { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; align-items: center; width: min(620px, calc(100vw - 24px)); }
+  .lock__keys { grid-area: 1 / 2 / span 4; margin: 0; }
+}
 
 /* In-game overlay */
 .hud { position: absolute; inset: 0; }
@@ -179,6 +215,14 @@ kbd {
 .prompt__action { font-weight: 600; }
 .prompt kbd { background: var(--night); box-shadow: none; color: var(--cream); }
 
+/* Touch mode: see ui/touchMode.js */
+.touch .look-hint, .touch .prompt__action, .touch .pause-button__key { display: none; }
+.joystick { display: none; position: absolute; left: 18px; bottom: calc(20px + env(safe-area-inset-bottom)); width: 116px; height: 116px; border: 2px solid var(--cream); border-radius: 50%; background: rgb(19 30 58 / 0.45); opacity: 0.75; pointer-events: auto; touch-action: none; }
+.touch .joystick { display: grid; place-items: center; }
+.joystick__knob { width: 50px; height: 50px; border-radius: 50%; background: var(--cream); pointer-events: none; }
+/* Dev server only: see ui/touchDebug.js */
+.touch-debug { position: fixed; top: 0; left: 0; z-index: 9; padding: 0 6px; background: rgb(0 0 0 / 0.7); color: #7dff9a; font: 11px/1.5 monospace; pointer-events: none; }
+
 /* Inventory bar */
 .inventory {
   position: absolute;
@@ -229,6 +273,7 @@ button.slot[aria-pressed='true'] { border-color: var(--marigold); background: #4
   .tagline { margin: 12px 0 18px; }
 }
 @media (max-width: 560px) {
+  .joystick { bottom: calc(116px + env(safe-area-inset-bottom)); } /* above the inventory bar */
   .status { display: none; }
   .objective, .hud__right { top: 12px; }
   .objective { left: 12px; }

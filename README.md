@@ -27,6 +27,8 @@ npm run preview   # serve the production build
 | E | Interact |
 | Esc or P | Pause and resume |
 
+On a touch screen: left stick to walk, drag to look around, tap to use things.
+
 ## Modules
 
 | File | Job |
@@ -50,14 +52,16 @@ npm run preview   # serve the production build
 | `src/game/utils/` | Mesh-building helpers and GPU clean-up |
 | `src/systems/gameState.js` | Progress: flags, battery, collected and selected items |
 | `src/systems/inventory.js` | Rules for picking up and selecting items |
-| `src/data/puzzles.js` | Object names, items; later all puzzle data |
-| `src/ui/` | `MainMenu`, `PauseMenu`, `HUD`, `InventoryBar`, and a small DOM helper |
+| `src/systems/puzzleSystem.js` | Rules for locks, using items and looking at objects |
+| `src/data/puzzles.js` | All puzzle data: names, items, codes, clues, messages |
+| `src/ui/` | `MainMenu`, `PauseMenu`, `HUD`, `InventoryBar`, `LockDialog`, `CloseUpDialog`, `Joystick`, touch detection, and a small DOM helper |
 
 ## Add an interactable object
 
 1. Place it in `Bedroom.js` and store its position in `this.anchors`.
 2. To make it highlight, wrap it in `this.#interactive(object, 'my-id')` and add its name to `src/data/puzzles.js`.
-3. For the E key, register it in `Game.js`, in `#registerInteractables()`, with a name, radius and `onInteract`.
+3. Say what it does in `src/data/puzzles.js` (`LOOK_MESSAGES`, `LOCKS`, `ITEM_USES`, `CLOSE_UPS`).
+4. For the E key, add it to the `reachable` list in `Game.js` with its anchor and radius.
 
 ## Fonts
 

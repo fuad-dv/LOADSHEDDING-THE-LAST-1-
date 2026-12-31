@@ -1,5 +1,6 @@
 // Textures drawn on a canvas at load time, so the game ships no image files.
 import * as THREE from 'three';
+import { EXAM_ROUTINE } from '../../data/puzzles.js';
 
 function canvasTexture(width, height, draw) {
   const canvas = document.createElement('canvas');
@@ -171,27 +172,61 @@ export function calendarTexture() {
   });
 }
 
-/** Hand-ruled exam routine. */
+/** Hand-ruled exam routine. Large, because the player also reads it close up. */
 export function routineTexture() {
-  return canvasTexture(256, 340, (ctx, w, h) => {
+  const { title, columns, rows, note } = EXAM_ROUTINE;
+  return canvasTexture(512, 680, (ctx, w, h) => {
+    const font = (size) => `800 ${size}px "Baloo Da 2", sans-serif`;
+    const top = 104;
+    const headHeight = 52;
+    const rowHeight = 80;
+    const bottom = top + headHeight + rows.length * rowHeight;
+    const edges = [24, 128, 372, w - 24]; // column borders
+    const centre = (column) => (edges[column] + edges[column + 1]) / 2;
+
     ctx.fillStyle = '#fbf3df';
     ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#c42c48';
     ctx.textAlign = 'center';
-    ctx.font = '800 34px "Baloo Da 2", sans-serif';
-    ctx.fillText('পরীক্ষার রুটিন', w / 2, 52);
+    ctx.fillStyle = '#c42c48';
+    ctx.font = font(56);
+    ctx.fillText(title, w / 2, 76);
+
     ctx.strokeStyle = '#4c5b86';
-    ctx.lineWidth = 3;
-    for (let y = 80; y <= 310; y += 46) line(ctx, 22, y, w - 22, y);
-    for (const x of [22, 92, w - 22]) line(ctx, x, 80, x, 310);
-    ctx.fillStyle = '#4c5b86';
-    for (let row = 0; row < 5; row++) {
-      ctx.fillRect(34, 98 + row * 46, 44, 8);
-      ctx.fillRect(106, 98 + row * 46, 60 + ((row * 41) % 60), 8);
+    ctx.lineWidth = 4;
+    line(ctx, edges[0], top, edges[3], top);
+    for (let i = 0; i <= rows.length; i++) {
+      const y = top + headHeight + i * rowHeight;
+      line(ctx, edges[0], y, edges[3], y);
     }
-    ctx.strokeStyle = '#d8344a';
-    ctx.lineWidth = 5;
-    ctx.strokeRect(98, 176, 132, 38);
+    for (const x of edges) line(ctx, x, top, x, bottom);
+
+    ctx.fillStyle = '#4c5b86';
+    ctx.font = font(21);
+    columns.forEach((name, column) => ctx.fillText(name, centre(column), top + 34, edges[column + 1] - edges[column] - 10));
+
+    rows.forEach((row, index) => {
+      const y = top + headHeight + index * rowHeight;
+      ctx.fillStyle = '#2b3350';
+      ctx.font = font(36);
+      ctx.fillText(row.date, centre(0), y + 53);
+      ctx.fillText(row.room, centre(2), y + 53);
+      ctx.font = font(30);
+      ctx.fillText(`${row.subject} ${row.english}`, centre(1), y + 51, 230);
+      if (!row.circled) return;
+      ctx.strokeStyle = '#d8344a';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.ellipse(w / 2, y + rowHeight / 2, w / 2 - 12, rowHeight / 2 + 4, -0.02, 0, Math.PI * 2);
+      ctx.stroke();
+    });
+
+    ctx.fillStyle = '#d8344a';
+    ctx.font = font(44);
+    ctx.save();
+    ctx.translate(w / 2, h - 38);
+    ctx.rotate(-0.04);
+    ctx.fillText(note, 0, 0);
+    ctx.restore();
   });
 }
 

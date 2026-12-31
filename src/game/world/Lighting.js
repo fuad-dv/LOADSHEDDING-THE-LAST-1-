@@ -9,7 +9,8 @@ export function createLighting() {
   const lighting = new THREE.Group();
   lighting.name = 'lighting';
 
-  lighting.add(new THREE.HemisphereLight('#7f9ee8', '#5a3c48', 1.4));
+  const ambient = new THREE.HemisphereLight('#7f9ee8', '#5a3c48', 1.4);
+  lighting.add(ambient);
 
   // Weak light from the camera side, so faces turned to the player stay readable.
   const fill = new THREE.DirectionalLight('#a9b8ea', 1.1);
@@ -28,7 +29,15 @@ export function createLighting() {
   lighting.add(moon, moon.target);
 
   lighting.add(createMoonShaft());
-  return lighting;
+
+  return {
+    object: lighting,
+    /** The candle lights little by itself; this adds the glow that bounces around the room. */
+    setBright(bright) {
+      ambient.intensity = bright ? 1.4 : 0.7;
+      fill.intensity = bright ? 1.1 : 0.45;
+    },
+  };
 }
 
 /** Faint visible beam from the window to the patch of moonlight on the floor. */

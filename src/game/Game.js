@@ -15,8 +15,7 @@ import { HUD } from '../ui/HUD.js';
 import { LockDialog } from '../ui/LockDialog.js';
 import { CloseUpDialog } from '../ui/CloseUpDialog.js';
 import { CLOSE_UPS, LOCKS, OBJECT_NAMES } from '../data/puzzles.js';
-import { gameState, onFlagChange, onItemsChange, resetGameState } from '../systems/gameState.js';
-import { toggleSelected } from '../systems/inventory.js';
+import { gameState, onBatteryChange, onFlagChange, onItemsChange, resetGameState } from '../systems/gameState.js';
 import { PuzzleSystem } from '../systems/puzzleSystem.js';
 
 export const State = Object.freeze({ MENU: 'menu', PLAYING: 'playing', PAUSED: 'paused', DIALOG: 'dialog' });
@@ -56,7 +55,7 @@ export class Game {
     });
 
     this.menu = new MainMenu(uiRoot, { onStart: () => this.play() });
-    this.hud = new HUD(uiRoot, { onPause: () => this.pause(), onSelectItem: toggleSelected, onStick: (x, y) => this.input.setStick(x, y) });
+    this.hud = new HUD(uiRoot, { onPause: () => this.pause(), onSelectItem: (id) => this.puzzles.tapHeldItem(id), onStick: (x, y) => this.input.setStick(x, y) });
     this.pauseMenu = new PauseMenu(uiRoot, {
       onResume: () => this.resume(),
       onRestart: () => this.play(),
@@ -81,6 +80,7 @@ export class Game {
     // Picked-up items leave the room; a restart brings them back.
     this.stopItemSync = onItemsChange(() => this.bedroom.setCollected(gameState.items));
     this.stopFlagSync = onFlagChange(() => this.#showProgress());
+    this.stopBatterySync = onBatteryChange((percent) => this.hud.showBattery(percent));
 
     this.picker = new PointerPicker(canvas, this.view.camera, this.bedroom.object, {
       onHover: (id) => id && console.log(`[hover] ${id}: ${OBJECT_NAMES[id]}`),
@@ -150,6 +150,7 @@ export class Game {
     this.listeners.abort();
     this.stopItemSync();
     this.stopFlagSync();
+    this.stopBatterySync();
     this.input.dispose();
     this.picker.dispose();
     this.menu.dispose();
@@ -176,6 +177,7 @@ export class Game {
   #showProgress() {
     this.bedroom.showProgress(gameState.flags);
     this.hud.showProgress(gameState);
+    this.hud.showBattery(gameState.battery);
   }
 
   /** Opens a window over the game. The room keeps running behind it, but takes no input. */
@@ -216,6 +218,8 @@ export class Game {
     const reachable = [
       ['phone', anchors.phone, 1.1],
       ['desk-books', anchors.books, 1.1],
+      ['power-bank', anchors.backpack, 0.9], // before the backpack: same place, first one wins
+      ['backpack', anchors.backpack, 0.9],
       ['candle', anchors.candle, 0.85],
       ['fan-switch', anchors.fanSwitch, 0.8],
       ['desk-drawer', anchors.drawer, 0.8],
@@ -282,6 +286,7 @@ export class Game {
     this.occlusion.update(delta, this.view.camera.position, this.player.position);
 
     if (playing) {
+      this.puzzles.update(delta);
       this.interaction.update(this.player.position);
       this.picker.update();
     }

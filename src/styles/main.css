@@ -178,7 +178,9 @@ kbd {
 .status, .battery { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 12px; background: var(--panel); font-weight: 600; }
 .status { color: var(--marigold); }
 .battery { color: #ff8792; }
-.battery__icon { width: 26px; height: 14px; border: 2px solid var(--cream); border-radius: 4px; background: linear-gradient(90deg, var(--red) 20%, transparent 20%); }
+.battery__icon { width: 26px; height: 14px; border: 2px solid var(--cream); border-radius: 4px; background: linear-gradient(90deg, var(--fill, var(--red)) var(--level), transparent var(--level)); }
+.battery.is-charging { --fill: var(--teal); color: var(--teal); }
+.battery.is-charging::after { content: ''; width: 10px; height: 16px; background: var(--marigold); clip-path: polygon(60% 0, 0 58%, 42% 58%, 30% 100%, 100% 38%, 56% 38%); } /* lightning bolt */
 .pause-button { display: flex; align-items: center; gap: 10px; padding: 0 14px; height: 44px; border: 0; border-radius: 12px; background: var(--panel); cursor: pointer; }
 .pause-button:hover { background: var(--line); }
 .pause-button__key { color: var(--muted); font: 600 0.9rem/1 var(--body); }
@@ -274,7 +276,7 @@ button.slot[aria-pressed='true'] { border-color: var(--marigold); background: #4
 }
 @media (max-width: 560px) {
   .joystick { bottom: calc(116px + env(safe-area-inset-bottom)); } /* above the inventory bar */
-  .touch .message { bottom: calc(244px + env(safe-area-inset-bottom)); } /* above the joystick */
+  .touch .message { top: 90px; bottom: auto; } /* away from the joystick and the things being tapped */
   .status { display: none; }
   .objective, .hud__right { top: 12px; }
   .objective { left: 12px; }

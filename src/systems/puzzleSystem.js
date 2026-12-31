@@ -1,8 +1,8 @@
 // Decides what happens when the player uses an object. All the details (codes, items,
 // jokes) come from data/puzzles.js; this file only knows the rules.
-import { CLOSE_UPS, ITEM_USES, ITEMS, LOCKS, LOOK_MESSAGES, MOVABLES, WRONG_ITEM } from '../data/puzzles.js';
-import { collectItem, gameState, getFlag, hasItem, setFlag } from './gameState.js';
-import { pickUp } from './inventory.js';
+import { CHARGING, CLOSE_UPS, ITEM_USES, ITEMS, LOCKS, LOOK_MESSAGES, MOVABLES, WRONG_ITEM } from '../data/puzzles.js';
+import { collectItem, gameState, getFlag, hasItem, selectItem, setBattery, setFlag } from './gameState.js';
+import { pickUp, toggleSelected } from './inventory.js';
 
 export class PuzzleSystem {
   /**
@@ -54,6 +54,27 @@ export class PuzzleSystem {
     return true;
   }
 
+  /** The player tapped an item in the inventory bar. */
+  tapHeldItem(id) {
+    const held = gameState.selectedItem;
+    // Works in both orders: power bank then phone, or phone then power bank.
+    const use = held && (findUse(held, id) ?? findUse(id, held));
+    // Once it is done, tapping goes back to plain selecting, or the two could never be swapped.
+    if (use && !getFlag(use.flag)) {
+      setFlag(use.flag);
+      selectItem(null);
+      this.showMessage(use.message);
+      return;
+    }
+    toggleSelected(id);
+  }
+
+  /** Call once per frame while playing. `delta` is in seconds. */
+  update(delta) {
+    if (!getFlag(CHARGING.flag) || gameState.battery >= CHARGING.to) return;
+    setBattery(Math.min(CHARGING.to, gameState.battery + CHARGING.percentPerSecond * delta));
+  }
+
   /** False once an object has nothing left but jokes, so the E key can prefer its neighbours. */
   isUseful(id) {
     if (ITEMS[id]) return this.#canPickUp(id);
@@ -93,7 +114,7 @@ export class PuzzleSystem {
   }
 
   #useItem(item, target) {
-    const use = ITEM_USES.find((entry) => entry.item === item && entry.target === target);
+    const use = findUse(item, target);
     if (!use) {
       this.showMessage(WRONG_ITEM[item][target] ?? WRONG_ITEM[item].default);
       return;
@@ -102,4 +123,8 @@ export class PuzzleSystem {
     setFlag(use.flag);
     this.showMessage(alreadyDone ? use.again : use.message);
   }
+}
+
+function findUse(item, target) {
+  return ITEM_USES.find((entry) => entry.item === item && entry.target === target);
 }

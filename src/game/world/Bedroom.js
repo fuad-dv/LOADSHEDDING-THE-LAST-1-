@@ -45,6 +45,9 @@ export class Bedroom {
     this.coil.update(time);
     this.drawer.update(time);
     this.books.update(time);
+    this.backpack.update(time);
+    // Closed, the power bank is hidden inside the bag; open, it sticks out at the top.
+    this.powerBank.position.y = THREE.MathUtils.lerp(0.2, 0.44, this.backpack.amount);
   }
 
   /** The look for the start screen: everything untouched, with the candle on for the mood. */
@@ -52,6 +55,7 @@ export class Bedroom {
     this.#setCandle(true);
     this.drawer.setOpen(false, true);
     this.books.setMoved(false, true);
+    this.backpack.setOpen(false, true);
     this.phone.light.intensity = PHONE_LIGHT.hidden;
     this.fanSwitch.setOn(true);
   }
@@ -61,6 +65,7 @@ export class Bedroom {
     this.#setCandle(flags.candleLit);
     this.drawer.setOpen(flags.drawerUnlocked);
     this.books.setMoved(flags.booksMoved);
+    this.backpack.setOpen(flags.backpackOpen);
     const phone = flags.phoneFound ? 'taken' : flags.booksMoved ? 'visible' : 'hidden';
     this.phone.light.intensity = PHONE_LIGHT[phone];
   }
@@ -176,6 +181,14 @@ export class Bedroom {
     this.#carryable(this.#place(this.phone.object, 2.33, TABLE_TOP, BACK + 0.3, Math.PI / 2), 'phone');
     this.#place(this.phone.light, 2.33, TABLE_TOP + 0.25, BACK + 0.3);
     this.phone.light.intensity = PHONE_LIGHT.hidden;
+
+    // Against the right wall, between the chair and the stool.
+    this.backpack = props.createBackpack();
+    this.#interactive(this.#place(this.backpack.object, 2.7, 0, 0.1, -1.2), 'backpack');
+    this.#solid(2.7, 0.1, 0.32, 0.38);
+    this.powerBank = props.createPowerBank();
+    this.#carryable(this.#place(this.powerBank, 2.7, 0.2, 0.1, -1.2), 'power-bank');
+    this.anchors.backpack = new THREE.Vector3(2.7, 0.5, 0.1);
 
     this.candle = props.createCandle();
     this.#interactive(this.#place(this.candle.object, -1.33, 0.465, BACK + 0.32), 'candle');

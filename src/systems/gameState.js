@@ -5,6 +5,7 @@ import { START_PROGRESS } from '../data/puzzles.js';
 
 const listeners = new Set();
 const itemListeners = new Set();
+const batteryListeners = new Set();
 
 export const gameState = {
   flags: { ...START_PROGRESS.flags },
@@ -35,7 +36,19 @@ export function onFlagChange(listener) {
 }
 
 export function setBattery(percent) {
-  gameState.battery = Math.min(100, Math.max(0, percent));
+  const battery = Math.min(100, Math.max(0, percent));
+  if (battery === gameState.battery) return;
+  gameState.battery = battery;
+  for (const listener of batteryListeners) listener(battery);
+}
+
+/**
+ * Calls `listener(percent)` every time the battery changes.
+ * @returns {() => void} call it to stop listening
+ */
+export function onBatteryChange(listener) {
+  batteryListeners.add(listener);
+  return () => batteryListeners.delete(listener);
 }
 
 export function collectItem(id) {
@@ -67,7 +80,7 @@ export function hasItem(id) {
 
 /** Back to the start of a round. Listeners stay, and hear about whatever goes back. */
 export function resetGameState() {
-  gameState.battery = START_PROGRESS.battery;
+  setBattery(START_PROGRESS.battery);
   gameState.items.length = 0;
   gameState.selectedItem = null;
   notifyItems();

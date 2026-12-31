@@ -170,6 +170,62 @@ export function createWaterBottle() {
   );
 }
 
+export function createPowerBank() {
+  const mark = material('#fff3d6', { emissive: '#fff3d6', emissiveIntensity: 0.3 });
+  return group(
+    box([0.12, 0.22, 0.05], material('#35c4b0'), [0, 0, 0], NO_CAST),
+    box([0.05, 0.012, 0.02], material('#0a1226'), [0, 0.111, 0], NO_CAST), // socket
+    box([0.02, 0.07, 0.006], mark, [0, 0.05, 0.026], NO_CAST),
+  );
+}
+
+/** School bag with a stuck zip. The origin is on the floor and the front faces +z. */
+export function createBackpack() {
+  const cloth = material('#3d63ae');
+  const dark = material('#26407a');
+  const zip = material('#f0b429', { metalness: 0.5, roughness: 0.4 });
+  const object = group(
+    box([0.36, 0.38, 0.2], cloth, [0, 0.19, 0]),
+    box([0.31, 0.006, 0.15], material('#10182e'), [0, 0.381, 0], NO_CAST), // seen when open
+    box([0.27, 0.18, 0.07], dark, [0, 0.12, 0.13]), // front pocket
+    box([0.23, 0.012, 0.006], zip, [0, 0.185, 0.167], NO_CAST),
+  );
+  for (const x of [-0.11, 0.11]) object.add(box([0.05, 0.32, 0.03], dark, [x, 0.2, -0.11], NO_CAST)); // straps
+
+  // Half a cylinder lying on its side makes the rounded top.
+  const dome = new THREE.CylinderGeometry(0.1, 0.1, 0.36, 10, 1, false, 0, Math.PI);
+  dome.scale(1.4, 1, 1).rotateZ(Math.PI / 2);
+
+  // The lid turns around its back edge, so it hangs from a pivot there.
+  const lid = group(
+    mesh(dome, cloth, [0, 0, 0.1]),
+    box([0.37, 0.014, 0.21], zip, [0, 0.004, 0.1], NO_CAST),
+    box([0.022, 0.05, 0.012], zip, [0.09, -0.02, 0.207], NO_CAST), // the stuck puller
+    box([0.1, 0.03, 0.025], dark, [0, 0.145, 0.09], NO_CAST), // handle
+  );
+  lid.position.set(0, 0.38, -0.1);
+  object.add(lid);
+
+  const SPEED = 6;
+  let open = false;
+  let lastTime = 0;
+  const backpack = {
+    object,
+    amount: 0, // 0 = closed, 1 = open
+    /** `instantly` skips the animation, for a new round. */
+    setOpen(value, instantly = false) {
+      open = value;
+      if (instantly) backpack.amount = open ? 1 : 0;
+    },
+    update(time) {
+      backpack.amount += ((open ? 1 : 0) - backpack.amount) * (1 - Math.exp(-SPEED * (time - lastTime)));
+      lastTime = time;
+      lid.rotation.x = -1.4 * backpack.amount;
+    },
+  };
+  return backpack;
+}
+
 /** Pile of books that hops aside, one book after the other. */
 export function createDeskBooks() {
   const stack = group();
@@ -226,9 +282,6 @@ export function createOpenNotebook() {
     notebook.add(page);
   }
   for (let i = 0; i < 5; i++) notebook.add(box([0.12, 0.002, 0.005], ink, [-0.088, 0.027, -0.08 + i * 0.035], NO_CAST));
-  const pen = cylinder(0.006, 0.006, 0.16, 5, material('#d8344a'), [0.1, 0.034, 0.02], NO_CAST);
-  pen.rotation.set(Math.PI / 2, 0, 0.6);
-  notebook.add(pen);
   return notebook;
 }
 

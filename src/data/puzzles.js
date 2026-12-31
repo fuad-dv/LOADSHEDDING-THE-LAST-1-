@@ -11,7 +11,10 @@ export const OBJECT_NAMES = {
   'wall-shelf': 'দেয়ালের তাক · Wall shelf',
   'hand-fan': 'হাতপাখা · Hand fan',
   'desk-drawer': 'টেবিলের ড্রয়ার · Desk drawer',
+  backpack: 'ব্যাগ · Backpack',
   matchbox: 'ম্যাচের বাক্স · Matchbox',
+  pen: 'কলম · Pen',
+  'power-bank': 'পাওয়ার ব্যাংক · Power bank',
 };
 
 /**
@@ -22,6 +25,13 @@ export const OBJECT_NAMES = {
 export const ITEMS = {
   // `new URL(...)` lets Vite find the file and give it the right address in the final build.
   matchbox: { icon: new URL('../assets/icons/matchbox.svg', import.meta.url).href },
+  pen: { icon: new URL('../assets/icons/pen.svg', import.meta.url).href },
+  'power-bank': {
+    icon: new URL('../assets/icons/power-bank.svg', import.meta.url).href,
+    needs: 'backpackOpen',
+    flag: 'powerBankFound',
+    message: { title: 'পাওয়ার ব্যাংক পাইছি!', detail: 'Got the power bank! Select it, then tap the phone, if you have it.' },
+  },
   phone: {
     icon: new URL('../assets/icons/phone.svg', import.meta.url).href,
     needs: 'booksMoved',
@@ -37,6 +47,9 @@ export const START_PROGRESS = {
     drawerUnlocked: false,
     booksMoved: false,
     phoneFound: false,
+    backpackOpen: false,
+    powerBankFound: false,
+    phoneCharging: false,
     windowOpen: false,
     coilLit: false,
   },
@@ -84,7 +97,7 @@ export const LOCKS = {
   'desk-drawer': {
     code: DRAWER_CODE,
     flag: 'drawerUnlocked',
-    gives: ['matchbox'],
+    gives: ['matchbox', 'pen'],
     title: 'ড্রয়ারের তালা · Drawer lock',
     hint: {
       title: 'যে পরীক্ষাকে সবচেয়ে ভয়, তার রুম নম্বর',
@@ -96,7 +109,7 @@ export const LOCKS = {
       { title: 'হয় নাই। তালাও হাসছে।', detail: 'Nope. Even the lock is laughing.' },
       { title: 'আবার ভুল! রুটিনটা একবার দেখো ভাই।', detail: 'Wrong again! Go look at the routine, bhai.' },
     ],
-    opened: { title: 'ড্রয়ার খুলেছে! ম্যাচ পাওয়া গেল', detail: 'Drawer open! You got the matchbox.' },
+    opened: { title: 'ড্রয়ার খুলেছে! ম্যাচ আর কলম পাইছি', detail: 'Drawer open! You got the matchbox and a pen.' },
   },
 };
 
@@ -112,9 +125,17 @@ export const MOVABLES = {
   },
 };
 
-// ---- Both puzzles ----
+// ---- Puzzle 3: pen -> backpack -> power bank -> phone (the uses are in ITEM_USES) ----
 
-/** What an item does when used on an object: it sets `flag` and shows `message`. */
+/** While `flag` is set, the battery rises to `to` percent and then stops. */
+export const CHARGING = { flag: 'phoneCharging', to: 35, percentPerSecond: 4 };
+
+// ---- All puzzles ----
+
+/**
+ * What an item does when used on `target`: it sets `flag` and shows `message`, or `again`
+ * if that was already done. The target is an object in the room or another held item.
+ */
 export const ITEM_USES = [
   {
     item: 'matchbox',
@@ -123,6 +144,19 @@ export const ITEM_USES = [
     message: { title: 'মোমবাতি জ্বলছে!', detail: 'Candle lit. Romantic, minus the romance.' },
     again: { title: 'আর কত জ্বালাবা?', detail: 'It is already lit. Save the matches.' },
   },
+  {
+    item: 'pen',
+    target: 'backpack',
+    flag: 'backpackOpen',
+    message: { title: 'কলম দিয়ে চেইন খুলে গেল!', detail: 'The pen fixed the zip! First useful thing it did all year.' },
+    again: { title: 'চেইন তো খোলা, ভাই', detail: 'The zip is already open, bhai.' },
+  },
+  {
+    item: 'power-bank',
+    target: 'phone',
+    flag: 'phoneCharging',
+    message: { title: 'চার্জ হচ্ছে...', detail: 'Charging! The happiest moment of the night.' },
+  },
 ];
 
 /** Using an item on the wrong object: item -> object -> message. `default` covers the rest. */
@@ -130,12 +164,27 @@ export const WRONG_ITEM = {
   matchbox: {
     default: { title: 'সবকিছুতে আগুন দেওয়া লাগে না!', detail: 'Not everything needs to be on fire!' },
     'exam-routine': { title: 'রুটিন পোড়ালেও পরীক্ষা হবে', detail: 'Burn the routine, the exam still happens.' },
+    backpack: { title: 'ব্যাগ পোড়ালে স্কুল মাফ হবে না', detail: 'Burning the bag does not cancel school.' },
     'desk-books': { title: 'বই পোড়ালে আম্মু তোমাকে পোড়াবে', detail: 'Burn the books and Ammu will burn you.' },
     phone: { title: 'আগুনে ফোন চার্জ হয় না', detail: 'Fire does not charge a phone.' },
     'fan-switch': { title: 'ম্যাচ দিয়ে কারেন্ট আসে না', detail: 'Matches do not bring the current back.' },
     'hand-fan': { title: 'এইটাই শেষ ভরসা, পোড়ায়ো না!', detail: 'This is your last hope. Do not burn it!' },
   },
+  pen: {
+    default: { title: 'কলম দিয়ে পরীক্ষাই পারো না, আবার এইটা!', detail: 'You barely manage exams with that pen.' },
+    candle: { title: 'মোমবাতিতে সাইন করবা?', detail: 'Going to autograph the candle?' },
+    'exam-routine': { title: 'তারিখ কাটলেও পরীক্ষা পিছাবে না', detail: 'Crossing out the date will not move the exam.' },
+    'fan-switch': { title: 'কলম দিয়ে সুইচ? শক খাবা!', detail: 'A pen in a switch? Lucky there is no current.' },
+  },
+  'power-bank': {
+    default: { title: 'এইটাতে চার্জ দেওয়া যায় না', detail: 'You cannot charge that.' },
+    candle: { title: 'মোমবাতি চার্জে চলে না', detail: 'The candle is not rechargeable.' },
+    'fan-switch': { title: 'এইটুকু দিয়ে ফ্যান ঘুরবে না', detail: 'Too small to run a fan. Nice dream though.' },
+    'hand-fan': { title: 'হাতপাখা চলে হাতে, ভাই', detail: 'The hand fan runs on hand power.' },
+    backpack: { title: 'আবার ব্যাগে? চেইন আটকাবে!', detail: 'Back in the bag? The zip will get stuck again!' },
+  },
   phone: {
+    backpack: { title: 'ব্যাগকে কল দিবা?', detail: 'Calling the backpack? It will not pick up.' },
     default: { title: 'ফোন দিয়ে সব হয় না, ভাই', detail: 'There is no app for that, bhai.' },
     candle: { title: 'মোমবাতিতে চার্জ হয় না', detail: 'A candle is not a charger.' },
     'fan-switch': { title: 'সুইচে চার্জার পোর্ট নাই', detail: 'No charging port here. And no current.' },
@@ -153,6 +202,11 @@ export const LOOK_MESSAGES = {
     before: { title: 'মোমবাতি আছে, আগুন নাই', detail: 'A candle, but no fire. Glaring at it does not help.' },
     flag: 'candleLit',
     after: { title: 'ফুঁ দিও না, জন্মদিন না!', detail: 'Do not blow it out. It is not your birthday.' },
+  },
+  backpack: {
+    before: { title: 'চেইন আটকায় গেছে!', detail: 'The zip is stuck, like every zip ever. Something thin might help.' },
+    flag: 'backpackOpen',
+    after: { title: 'ভিতরে গত বছরের টিফিন', detail: 'Last year’s tiffin is still in there. Do not open it.' },
   },
   'desk-drawer': {
     before: { title: 'তালা দেওয়া', detail: 'Locked.' },

@@ -1,5 +1,5 @@
 // In-game overlay: objective, status, interaction prompt and short messages.
-import { OBJECTIVE } from '../data/puzzles.js';
+import { CHARGING, OBJECTIVE } from '../data/puzzles.js';
 import { element } from './dom.js';
 import { InventoryBar } from './InventoryBar.js';
 import { Joystick } from './Joystick.js';
@@ -70,14 +70,19 @@ export class HUD {
   }
 
   /** Shows the objective, and the phone's battery once the player has the phone. */
-  showProgress({ flags, battery }) {
+  showProgress({ flags }) {
     const done = flags[OBJECTIVE.flag];
     const { title, detail } = done ? OBJECTIVE.after : OBJECTIVE.before;
     this.objective.classList.toggle('is-done', done);
     this.objectiveBn.textContent = title;
     this.objectiveEn.textContent = detail;
     this.battery.hidden = !flags.phoneFound;
-    this.batteryLevel.textContent = `${battery}%`;
+    this.battery.classList.toggle('is-charging', flags[CHARGING.flag]);
+  }
+
+  showBattery(percent) {
+    this.batteryLevel.textContent = `${Math.floor(percent)}%`;
+    this.battery.style.setProperty('--level', `${Math.max(percent, 15)}%`); // 1% would be invisible
   }
 
   setPaused(paused) {

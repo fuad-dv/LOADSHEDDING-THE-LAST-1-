@@ -1,6 +1,8 @@
 // Decides what happens when the player uses an object. All the details (codes, items,
 // jokes) come from data/puzzles.js; this file only knows the rules.
-import { CHARGING, CLOSE_UPS, ITEM_USES, ITEMS, LOCKS, LOOK_MESSAGES, MOVABLES, WRONG_ITEM } from '../data/puzzles.js';
+import {
+  CHARGING, CLOSE_UPS, DELAYED, ITEM_USES, ITEMS, LOCKS, LOOK_MESSAGES, MOVABLES, REMINDERS, WRONG_ITEM,
+} from '../data/puzzles.js';
 import { collectItem, gameState, getFlag, hasItem, selectItem, setBattery, setFlag } from './gameState.js';
 import { pickUp, toggleSelected } from './inventory.js';
 
@@ -10,9 +12,13 @@ export class PuzzleSystem {
    * @param {(message: { title: string, detail: string }) => void} handlers.showMessage
    * @param {(id: string) => void} handlers.openLock show the keypad of a locked object
    * @param {(id: string) => void} handlers.openCloseUp show the large picture of an object
+   * @param {() => boolean} handlers.isMessageVisible
+   * @param {(name: string) => void} handlers.playSound
    */
-  constructor({ showMessage, openLock, openCloseUp }) {
+  constructor({ showMessage, openLock, openCloseUp, isMessageVisible, playSound }) {
     this.showMessage = showMessage;
+    this.isMessageVisible = isMessageVisible;
+    this.playSound = playSound;
     this.openLock = openLock;
     this.openCloseUp = openCloseUp;
     this.reset();
@@ -20,6 +26,8 @@ export class PuzzleSystem {
 
   reset() {
     this.wrongCodes = 0;
+    this.delays = DELAYED.map((rule) => ({ rule, seconds: 0, done: false }));
+    this.reminders = REMINDERS.map((rule) => ({ rule, seconds: 0, shown: 0 }));
   }
 
   /** The player tapped `id` or pressed E next to it. Returns false if no rule applies. */
@@ -61,9 +69,8 @@ export class PuzzleSystem {
     const use = held && (findUse(held, id) ?? findUse(id, held));
     // Once it is done, tapping goes back to plain selecting, or the two could never be swapped.
     if (use && !getFlag(use.flag)) {
-      setFlag(use.flag);
       selectItem(null);
-      this.showMessage(use.message);
+      this.#applyUse(use);
       return;
     }
     toggleSelected(id);
@@ -71,8 +78,9 @@ export class PuzzleSystem {
 
   /** Call once per frame while playing. `delta` is in seconds. */
   update(delta) {
-    if (!getFlag(CHARGING.flag) || gameState.battery >= CHARGING.to) return;
-    setBattery(Math.min(CHARGING.to, gameState.battery + CHARGING.percentPerSecond * delta));
+    this.#charge(delta);
+    this.#runDelays(delta);
+    this.#runReminders(delta);
   }
 
   /** False once an object has nothing left but jokes, so the E key can prefer its neighbours. */
@@ -90,6 +98,36 @@ export class PuzzleSystem {
     lock.gives.forEach(collectItem);
     this.showMessage(lock.opened);
     return null;
+  }
+
+  #charge(delta) {
+    if (!getFlag(CHARGING.flag) || gameState.battery >= CHARGING.to) return;
+    setBattery(Math.min(CHARGING.to, gameState.battery + CHARGING.percentPerSecond * delta));
+  }
+
+  #runDelays(delta) {
+    for (const delay of this.delays) {
+      const { when, after, flag, value, message } = delay.rule;
+      if (delay.done || !getFlag(when)) continue;
+      delay.seconds += delta;
+      if (delay.seconds < after) continue;
+      delay.done = true;
+      setFlag(flag, value);
+      this.showMessage(message);
+    }
+  }
+
+  #runReminders(delta) {
+    for (const reminder of this.reminders) {
+      const { needs, until, first, every, messages } = reminder.rule;
+      if ((needs && !getFlag(needs)) || getFlag(until)) continue;
+      reminder.seconds += delta;
+      // Wait for its turn instead of covering an answer the player is still reading.
+      if (reminder.seconds < (reminder.shown ? every : first) || this.isMessageVisible()) continue;
+      this.showMessage(messages[reminder.shown % messages.length]);
+      reminder.shown++;
+      reminder.seconds = 0;
+    }
   }
 
   #canPickUp(id) {
@@ -119,9 +157,15 @@ export class PuzzleSystem {
       this.showMessage(WRONG_ITEM[item][target] ?? WRONG_ITEM[item].default);
       return;
     }
-    const alreadyDone = getFlag(use.flag);
-    setFlag(use.flag);
-    this.showMessage(alreadyDone ? use.again : use.message);
+    if (getFlag(use.flag)) this.showMessage(use.again);
+    else if (use.needs && !getFlag(use.needs)) this.showMessage(use.blocked);
+    else this.#applyUse(use);
+  }
+
+  #applyUse({ flag, sound, message }) {
+    setFlag(flag);
+    if (sound) this.playSound(sound);
+    this.showMessage(message);
   }
 }
 

@@ -53,6 +53,8 @@ On a touch screen: left stick to walk, drag to look around, tap to use things.
 | `src/systems/gameState.js` | Progress: flags, battery, collected and selected items |
 | `src/systems/inventory.js` | Rules for picking up and selecting items |
 | `src/systems/puzzleSystem.js` | Rules for locks, using items and looking at objects |
+| `src/systems/sound.js` | Breeze and mosquito buzz, made in code |
+| `src/game/world/Mosquitoes.js` | Mosquitoes around the player |
 | `src/data/puzzles.js` | All puzzle data: names, items, codes, clues, messages |
 | `src/ui/` | `MainMenu`, `PauseMenu`, `HUD`, `InventoryBar`, `LockDialog`, `CloseUpDialog`, `Joystick`, touch detection, and a small DOM helper |
 

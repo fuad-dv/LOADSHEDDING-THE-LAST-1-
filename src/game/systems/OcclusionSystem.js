@@ -75,9 +75,10 @@ function collectMaterials(object) {
 }
 
 function setOpacity({ materials }, opacity) {
-  const solid = opacity === 1;
   for (const material of materials) {
-    material.opacity = opacity;
+    // Glass is see-through to begin with: `userData.opacity` is its normal value.
+    material.opacity = opacity * (material.userData.opacity ?? 1);
+    const solid = material.opacity === 1;
     if (material.transparent === solid) {
       material.transparent = !solid;
       material.depthWrite = solid;

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { MAX_DELTA, MAX_PIXEL_RATIO } from './config.js';
 import { Bedroom } from './world/Bedroom.js';
+import { Mosquitoes } from './world/Mosquitoes.js';
 import { Player } from './entities/Player.js';
 import { CollisionSystem } from './systems/CollisionSystem.js';
 import { InputSystem } from './systems/InputSystem.js';
@@ -17,6 +18,7 @@ import { CloseUpDialog } from '../ui/CloseUpDialog.js';
 import { CLOSE_UPS, LOCKS, OBJECT_NAMES } from '../data/puzzles.js';
 import { gameState, onBatteryChange, onFlagChange, onItemsChange, resetGameState } from '../systems/gameState.js';
 import { PuzzleSystem } from '../systems/puzzleSystem.js';
+import { Sound } from '../systems/sound.js';
 
 export const State = Object.freeze({ MENU: 'menu', PLAYING: 'playing', PAUSED: 'paused', DIALOG: 'dialog' });
 
@@ -44,7 +46,9 @@ export class Game {
 
     this.bedroom = new Bedroom();
     this.player = new Player();
-    this.scene.add(this.bedroom.object, this.player.object);
+    this.mosquitoes = new Mosquitoes();
+    this.sound = new Sound();
+    this.scene.add(this.bedroom.object, this.player.object, this.mosquitoes.object);
 
     this.view = new ThirdPersonCamera();
     this.occlusion = new OcclusionSystem(this.bedroom.fadeables);
@@ -72,6 +76,8 @@ export class Game {
       showMessage: (message) => this.hud.showMessage(message),
       openLock: (id) => this.#openDialog(this.lockDialog, id, LOCKS[id]),
       openCloseUp: (id) => this.#openDialog(this.closeUpDialog, CLOSE_UPS[id], this.bedroom.pictures[id]),
+      isMessageVisible: () => this.hud.isMessageVisible,
+      playSound: (name) => this.sound.play(name),
     });
 
     this.interaction = new InteractionSystem((item) => this.hud.setPrompt(item));
@@ -107,6 +113,7 @@ export class Game {
     this.player.reset();
     this.view.snapBehind(this.player);
     this.bedroom.reset();
+    this.mosquitoes.setActive(false, true);
     this.puzzles.reset();
     this.fanSwitchOn = true;
     this.hud.reset();
@@ -123,6 +130,7 @@ export class Game {
     this.picker.setEnabled(false);
     this.input.releaseMouse();
     this.hud.setPaused(true);
+    this.sound.pause();
     this.pauseMenu.show();
     this.#runLoop(false); // no GPU work while paused
   }
@@ -141,6 +149,8 @@ export class Game {
     this.hud.hide();
     this.player.reset();
     this.bedroom.reset();
+    this.mosquitoes.setActive(false, true);
+    this.sound.pause();
     this.menu.show();
     this.#runLoop(true);
   }
@@ -159,12 +169,15 @@ export class Game {
     this.closeUpDialog.dispose();
     this.hud.dispose();
     this.player.dispose();
+    this.mosquitoes.dispose();
+    this.sound.dispose();
     this.bedroom.dispose();
     this.renderer.dispose();
   }
 
   #enterPlaying() {
     this.state = State.PLAYING;
+    this.sound.start();
     this.pauseMenu.hide();
     this.hud.setPaused(false);
     this.input.setEnabled(true);
@@ -175,7 +188,9 @@ export class Game {
   }
 
   #showProgress() {
-    this.bedroom.showProgress(gameState.flags);
+    const { flags } = gameState;
+    this.bedroom.showProgress(flags);
+    this.mosquitoes.setActive(flags.mosquitoesActive && !flags.coilLit);
     this.hud.showProgress(gameState);
     this.hud.showBattery(gameState.battery);
   }
@@ -220,6 +235,9 @@ export class Game {
       ['desk-books', anchors.books, 1.1],
       ['power-bank', anchors.backpack, 0.9], // before the backpack: same place, first one wins
       ['backpack', anchors.backpack, 0.9],
+      ['window', anchors.window, 1.2],
+      ['screwdriver', anchors.screwdriver, 1.3],
+      ['mosquito-coil', anchors.coil, 1.3],
       ['candle', anchors.candle, 0.85],
       ['fan-switch', anchors.fanSwitch, 0.8],
       ['desk-drawer', anchors.drawer, 0.8],
@@ -282,6 +300,8 @@ export class Game {
     this.view.toWorld(this.moveInput, this.moveDirection);
     this.player.update(delta, this.moveDirection, this.collision);
     this.bedroom.update(this.elapsed);
+    this.mosquitoes.update(delta, this.elapsed, this.player.position);
+    this.sound.setBuzz(this.mosquitoes.amount);
     this.view.update(delta, this.player, this.moveInput.lengthSq() > 0, this.state === State.MENU);
     this.occlusion.update(delta, this.view.camera.position, this.player.position);
 

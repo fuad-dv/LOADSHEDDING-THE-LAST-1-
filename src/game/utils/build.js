@@ -21,6 +21,15 @@ export function cylinder(top, bottom, height, segments, mat, position, shadows) 
   return mesh(new THREE.CylinderGeometry(top, bottom, height, segments), mat, position, shadows);
 }
 
+/** Invisible block that makes a small object easier to tap. Put it in the object's group. */
+export function hitArea(size, position) {
+  const invisible = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, transparent: true });
+  invisible.userData.opacity = 0.99; // keeps OcclusionSystem from treating it as solid
+  const area = box(size, invisible, position, { cast: false, receive: false });
+  area.userData.hitArea = true; // PointerPicker does not highlight it
+  return area;
+}
+
 export function group(...children) {
   const result = new THREE.Group();
   if (children.length) result.add(...children);

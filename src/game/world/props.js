@@ -1,6 +1,6 @@
 // Small objects, including the three the player can use.
 import * as THREE from 'three';
-import { box, cylinder, group, material, mesh } from '../utils/build.js';
+import { box, cylinder, group, hitArea, material, mesh } from '../utils/build.js';
 import { calendarTexture, matTexture, phoneScreenTexture, posterTexture, routineTexture, softDotTexture } from './textures.js';
 
 const NO_CAST = { cast: false };
@@ -106,21 +106,26 @@ class SpiralCurve extends THREE.Curve {
   }
 }
 
-/** Burning mosquito coil with a thin stream of smoke. */
+/** Mosquito coil leaning on its stand. `setLit` turns the ember and the smoke on or off. */
 export function createMosquitoCoil() {
-  const object = group(
+  const tilted = group(
     cylinder(0.19, 0.15, 0.025, 14, material('#aeb8bd', { metalness: 0.5, roughness: 0.45 }), [0, 0.013, 0], NO_CAST),
     mesh(new THREE.TubeGeometry(new SpiralCurve(), 72, 0.011, 4), material('#3f8a4d'), [0, 0.055, 0], NO_CAST),
   );
-  const tip = new SpiralCurve().getPoint(1);
+  tilted.position.y = 0.17;
+  tilted.rotation.x = 1.05; // face the room, or it would be a thin line on the shelf
   const ember = mesh(
-    new THREE.SphereGeometry(0.017, 6, 6),
+    new THREE.SphereGeometry(0.02, 6, 6),
     new THREE.MeshBasicMaterial({ color: '#ff5a26', toneMapped: false }),
-    [tip.x, 0.055, tip.z],
+    new SpiralCurve().getPoint(1).setY(0.055).toArray(),
     { cast: false, receive: false },
   );
-  object.add(ember);
+  tilted.add(ember);
+  tilted.updateMatrix();
+  const tip = ember.position.clone().applyMatrix4(tilted.matrix); // where the smoke starts
+  const object = group(tilted, hitArea([0.42, 0.4, 0.3], [0, 0.18, 0]));
 
+  let lit = false;
   const smokeTexture = softDotTexture();
   const puffs = Array.from({ length: 9 }, (_, index) => {
     const puff = new THREE.Sprite(
@@ -131,13 +136,22 @@ export function createMosquitoCoil() {
     return puff;
   });
 
+  const setLit = (value) => {
+    lit = value;
+    ember.visible = value;
+    for (const puff of puffs) puff.visible = value;
+  };
+  setLit(false);
+
   return {
     object,
+    setLit,
     update(time) {
+      if (!lit) return;
       for (const puff of puffs) {
         const age = (time * 0.16 + puff.userData.offset) % 1;
         const drift = Math.sin(age * 7 + time * 0.6) * 0.07 * age;
-        puff.position.set(tip.x + drift, 0.07 + age * 1.05, tip.z + drift * 0.6);
+        puff.position.set(tip.x + drift, tip.y + age * 1.05, tip.z + drift * 0.6);
         puff.scale.setScalar(0.05 + age * 0.2);
         puff.material.opacity = Math.sin(age * Math.PI) * 0.2;
       }
@@ -168,6 +182,17 @@ export function createWaterBottle() {
     cylinder(0.022, 0.05, 0.05, 10, material('#6fc3e8', { transparent: true, opacity: 0.6 }), [0, 0.225, 0], NO_CAST),
     cylinder(0.026, 0.026, 0.035, 8, material('#2456a6'), [0, 0.262, 0], NO_CAST),
   );
+}
+
+/** Screwdriver standing in the trophy on the shelf; only the handle shows. */
+export function createScrewdriver() {
+  const orange = material('#ff7a2f', { emissive: '#ff7a2f', emissiveIntensity: 0.15 });
+  const handle = group(
+    cylinder(0.026, 0.022, 0.13, 6, orange, [0, 0.1, 0], NO_CAST),
+    cylinder(0.008, 0.008, 0.06, 5, material('#c9d2dc', { metalness: 0.6, roughness: 0.3 }), [0, 0.01, 0], NO_CAST),
+  );
+  handle.rotation.z = -0.25;
+  return group(handle, hitArea([0.2, 0.42, 0.2], [0, -0.03, 0]));
 }
 
 export function createPowerBank() {

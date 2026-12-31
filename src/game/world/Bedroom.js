@@ -1,7 +1,7 @@
 // Assembles the bedroom: places every object, and describes to the rest of the
 // game what is solid (`colliders`) and where the usable things are (`anchors`).
 import * as THREE from 'three';
-import { PLAYER, ROOM } from '../config.js';
+import { PLAYER, ROOM, WINDOW } from '../config.js';
 import { disposeObject } from '../utils/dispose.js';
 import { createRoomShell, placeOnWall } from './RoomShell.js';
 import { createLighting } from './Lighting.js';
@@ -11,6 +11,7 @@ import * as props from './props.js';
 const BACK = -ROOM.depth / 2;
 const LEFT = -ROOM.width / 2;
 const TABLE_TOP = 0.78;
+const SHELF_TOP = 1.643;
 const PHONE_LIGHT = { hidden: 0.4, visible: 0.5, taken: 0 }; // a little leaks out from under the books
 
 export class Bedroom {
@@ -33,6 +34,9 @@ export class Bedroom {
     const shell = createRoomShell();
     this.lighting = createLighting();
     this.object.add(shell.object, this.lighting.object);
+    this.window = shell.window;
+    this.#interactive(this.window.usable, 'window');
+    this.anchors.window = new THREE.Vector3(WINDOW.x, 1.5, BACK);
     for (const [wall, object] of Object.entries(shell.walls)) this.fadeables.push({ object, wall, isWall: true });
     this.#placeFurniture();
     this.#placeDecor();
@@ -43,6 +47,7 @@ export class Bedroom {
   update(time) {
     this.candle.update(time);
     this.coil.update(time);
+    this.window.update(time);
     this.drawer.update(time);
     this.books.update(time);
     this.backpack.update(time);
@@ -56,6 +61,8 @@ export class Bedroom {
     this.drawer.setOpen(false, true);
     this.books.setMoved(false, true);
     this.backpack.setOpen(false, true);
+    this.window.setOpen(false, true);
+    this.coil.setLit(false);
     this.phone.light.intensity = PHONE_LIGHT.hidden;
     this.fanSwitch.setOn(true);
   }
@@ -66,6 +73,8 @@ export class Bedroom {
     this.drawer.setOpen(flags.drawerUnlocked);
     this.books.setMoved(flags.booksMoved);
     this.backpack.setOpen(flags.backpackOpen);
+    this.window.setOpen(flags.windowOpen);
+    this.coil.setLit(flags.coilLit);
     const phone = flags.phoneFound ? 'taken' : flags.booksMoved ? 'visible' : 'hidden';
     this.phone.light.intensity = PHONE_LIGHT[phone];
   }
@@ -172,7 +181,9 @@ export class Bedroom {
     this.pictures['exam-routine'] = routine.material.map.image;
 
     this.coil = props.createMosquitoCoil();
-    this.#interactive(this.#place(this.coil.object, -1.55, 0, 0.1), 'mosquito-coil');
+    this.coil.object.scale.setScalar(0.62);
+    this.#interactive(this.#place(this.coil.object, 2.08, SHELF_TOP, BACK + 0.12), 'mosquito-coil');
+    this.anchors.coil = this.coil.object.position.clone();
   }
 
   #placeInteractables() {
@@ -189,6 +200,10 @@ export class Bedroom {
     this.powerBank = props.createPowerBank();
     this.#carryable(this.#place(this.powerBank, 2.7, 0.2, 0.1, -1.2), 'power-bank');
     this.anchors.backpack = new THREE.Vector3(2.7, 0.5, 0.1);
+
+    // In the trophy at the right end of the shelf.
+    this.#carryable(this.#place(props.createScrewdriver(), 2.31, SHELF_TOP + 0.24, BACK + 0.12), 'screwdriver');
+    this.anchors.screwdriver = new THREE.Vector3(2.25, 1.95, BACK + 0.35);
 
     this.candle = props.createCandle();
     this.#interactive(this.#place(this.candle.object, -1.33, 0.465, BACK + 0.32), 'candle');

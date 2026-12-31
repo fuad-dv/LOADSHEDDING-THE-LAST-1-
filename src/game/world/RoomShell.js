@@ -2,7 +2,7 @@
 // Each wall is its own group, so the camera system can fade one without the others.
 import * as THREE from 'three';
 import { ROOM, WINDOW } from '../config.js';
-import { box, cylinder, group, material, mesh } from '../utils/build.js';
+import { box, cylinder, group, hitArea, material, mesh } from '../utils/build.js';
 import { floorTexture, nightViewTexture } from './textures.js';
 
 const HALF_W = ROOM.width / 2;
@@ -17,17 +17,18 @@ const LONG_X = ROOM.width + OVERRUN * 2;
 const LONG_Z = ROOM.depth + OVERRUN + OVERRUN_BACK;
 const MID_Z = (OVERRUN - OVERRUN_BACK) / 2;
 
-/** @returns {{ object: THREE.Group, walls: Record<'back'|'left'|'right'|'front', THREE.Group> }} */
+/** @returns {{ object: THREE.Group, walls: Record<'back'|'left'|'right'|'front', THREE.Group>, window: object }} */
 export function createRoomShell() {
+  const window = createWindow();
   const walls = {
-    back: group(createBackWall(), createWallTrim('back'), createWindow()),
+    back: group(createBackWall(), createWallTrim('back'), window.object),
     left: group(createSideWall('left'), createWallTrim('left'), createDoor()),
     right: group(createSideWall('right'), createWallTrim('right')),
     front: group(createSideWall('front'), createWallTrim('front')),
   };
   const object = group(createFloor(), createCeiling(), createNightView(), createMoonBlind(), ...Object.values(walls));
   object.name = 'room-shell';
-  return { object, walls };
+  return { object, walls, window };
 }
 
 function createFloor() {
@@ -87,6 +88,7 @@ export function placeOnWall(object, side, along = 0, y = 0) {
   return object;
 }
 
+/** Window with two glass panels that swing outward, and curtains that move in the wind. */
 function createWindow() {
   const wood = material('#5b3a2b');
   const iron = material('#26323f', { metalness: 0.4, roughness: 0.6 });
@@ -107,15 +109,70 @@ function createWindow() {
   }
   for (const y of [bottom + 0.36, top - 0.36]) result.add(box([width, 0.022, 0.022], iron, [0, y, -0.05]));
 
+  // The part the player can use: panels, latch, and an area to tap (the gaps let taps through).
+  const panels = [-1, 1].map((side) => createPanel(side, width / 2, height, wood));
+  for (const panel of panels) panel.position.y = middle;
+  const latch = box([0.1, 0.2, 0.03], material('#e0b04a', { metalness: 0.6, roughness: 0.35 }), [width / 2 - 0.03, 0, 0.03], { cast: false });
+  panels[0].add(latch); // so it swings away with the left panel
+  const usable = group(...panels, hitArea([width, height, 0.02], [0, middle, 0]));
+  result.add(usable);
+
   // Curtains, pushed aside in the hope of a breeze.
   const rod = cylinder(0.018, 0.018, width + 0.8, 6, iron, [0, top + 0.16, 0.12]);
   rod.rotation.z = Math.PI / 2;
   result.add(rod);
-  for (const side of [-1, 1]) {
-    const curtain = mesh(pleatedCloth(0.32, height + 0.42), cloth, [side * (width / 2 + 0.17), middle - 0.05, 0.12]);
-    result.add(curtain);
+  const curtains = [-1, 1].map((side) =>
+    mesh(pleatedCloth(0.32, height + 0.42), cloth, [side * (width / 2 + 0.17), middle - 0.05, 0.12]),
+  );
+  result.add(...curtains);
+
+  const SPEED = 2.5;
+  let open = false;
+  let amount = 0; // 0 = closed, 1 = open
+  let lastTime = 0;
+  let wasOpen = null; // amount in the last frame that moved anything
+  return {
+    object: result,
+    usable,
+    /** `instantly` skips the animation, for a new round. */
+    setOpen(value, instantly = false) {
+      open = value;
+      if (instantly) amount = open ? 1 : 0;
+    },
+    update(time) {
+      amount += ((open ? 1 : 0) - amount) * (1 - Math.exp(-SPEED * (time - lastTime)));
+      lastTime = time;
+      if (amount < 0.001 && wasOpen === 0) return; // closed and still: nothing to do
+      wasOpen = amount < 0.001 ? 0 : amount;
+      panels.forEach((panel, index) => (panel.rotation.y = (index ? -1 : 1) * 1.5 * wasOpen));
+      curtains.forEach((curtain, index) => blowCurtain(curtain.geometry, time + index * 0.7, wasOpen));
+    },
+  };
+}
+
+/** Half of the window, hinged at the outer edge. side -1 is left, 1 is right. */
+function createPanel(side, width, height, wood) {
+  const glass = material('#9cc4ff', { roughness: 0.2, transparent: true, opacity: 0.22, depthWrite: false });
+  glass.userData.opacity = 0.22;
+  const flat = { cast: false, receive: false };
+  const centre = -side * (width / 2); // from the hinge toward the middle of the window
+  const panel = group(box([width - 0.06, height - 0.06, 0.008], glass, [centre, 0, 0], flat));
+  for (const y of [-1, 1]) panel.add(box([width, 0.05, 0.035], wood, [centre, y * (height / 2 - 0.025), 0], flat));
+  for (const x of [0.025, width - 0.025]) panel.add(box([0.05, height, 0.035], wood, [-side * x, 0, 0], flat));
+  panel.position.set(side * width, 0, -0.1); // outside the grille, so it can swing out
+  return panel;
+}
+
+// Pushes the cloth into the room: nothing at the rod, most at the hem.
+function blowCurtain(geometry, time, wind) {
+  const { position } = geometry.attributes;
+  const { restZ, height } = geometry.userData;
+  for (let i = 0; i < position.count; i++) {
+    const down = 0.5 - position.getY(i) / height; // 0 at the top, 1 at the bottom
+    const gust = 0.16 + Math.sin(time * 1.3) * 0.07 + Math.sin(time * 3.4 - down * 4 + (i % 9) * 0.3) * 0.05;
+    position.setZ(i, restZ[i] + wind * down * down * gust * 1.6);
   }
-  return result;
+  position.needsUpdate = true;
 }
 
 function createDoor() {
@@ -168,9 +225,11 @@ function rectangle(path, x1, y1, x2, y2) {
 }
 
 function pleatedCloth(width, height) {
-  const geometry = new THREE.PlaneGeometry(width, height, 8, 1);
+  const geometry = new THREE.PlaneGeometry(width, height, 8, 5);
   const positions = geometry.attributes.position;
   for (let i = 0; i < positions.count; i++) positions.setZ(i, (i % 9) % 2 ? 0.035 : -0.035);
   geometry.computeVertexNormals();
+  geometry.userData.restZ = Array.from({ length: positions.count }, (_, i) => positions.getZ(i));
+  geometry.userData.height = height;
   return geometry;
 }

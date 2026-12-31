@@ -248,6 +248,22 @@ export function phoneScreenTexture() {
   });
 }
 
+/** Mosquito seen from a distance: dark body, pale wings, so it shows on any background. */
+export function mosquitoTexture() {
+  return canvasTexture(32, 32, (ctx) => {
+    ctx.fillStyle = '#dfe6f2';
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.ellipse(16 + side * 7, 12, 8, 3.5, side * -0.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#14121c';
+    ctx.beginPath();
+    ctx.ellipse(16, 17, 3.5, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+  });
+}
+
 /** Soft round blob used for smoke and candle glow. */
 export function softDotTexture() {
   return canvasTexture(64, 64, (ctx, w, h) => {

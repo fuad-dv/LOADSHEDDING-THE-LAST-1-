@@ -170,7 +170,7 @@ export class PointerPicker {
   // Lays a glowing copy over every mesh of the object. Geometry is shared, not duplicated.
   #createHighlight(object) {
     const meshes = [];
-    object.traverse((child) => child.isMesh && meshes.push(child));
+    object.traverse((child) => child.isMesh && !child.userData.hitArea && meshes.push(child));
     return meshes.map((mesh) => {
       const overlay = new THREE.Mesh(mesh.geometry, this.glow);
       overlay.raycast = () => {}; // the ray must only hit the real object

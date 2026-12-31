@@ -111,6 +111,10 @@ export class HUD {
     this.prompt.style.transform = `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px) translate(-50%, calc(-100% - 22px))`;
   }
 
+  get isMessageVisible() {
+    return this.message.classList.contains('is-visible');
+  }
+
   showMessage({ title, detail, kind = 'info' }) {
     clearTimeout(this.messageTimer);
     this.messageTitle.textContent = title;

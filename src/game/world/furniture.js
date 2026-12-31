@@ -123,7 +123,7 @@ export function createWallShelf() {
 
   const colours = ['#d8344a', '#f0a52e', '#2f8f88', '#3d63ae', '#e9dfc4', '#8d3b72', '#4c9a55'];
   let x = -0.48;
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < 7; i++) {
     const width = 0.045 + (i % 3) * 0.013;
     const height = 0.22 + ((i * 5) % 4) * 0.025;
     shelf.add(box([width, height, 0.17], material(colours[i % colours.length]), [x + width / 2, height / 2 + 0.022, 0.12]));

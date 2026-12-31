@@ -67,6 +67,13 @@ export class Bedroom {
     return object;
   }
 
+  /** Marks an object so PointerPicker can highlight it. Names are in data/puzzles.js. */
+  #interactive(object, id) {
+    object.userData.interactive = true;
+    object.userData.id = id;
+    return object;
+  }
+
   #solid(x, z, width, depth) {
     const rect = { minX: x - width / 2, maxX: x + width / 2, minZ: z - depth / 2, maxZ: z + depth / 2 };
 
@@ -99,14 +106,14 @@ export class Bedroom {
   }
 
   #placeDecor() {
-    this.#hang(furniture.createWallShelf(), 'back', 1.95, 1.62);
+    this.#interactive(this.#hang(furniture.createWallShelf(), 'back', 1.95, 1.62), 'wall-shelf');
     this.#hang(furniture.createWallHook(), 'left', 0.35, 1.75);
 
     this.#place(props.createFloorMat(), 0.55, 0, 0.45);
-    this.#place(props.createDeskBooks(), 2.45, TABLE_TOP, BACK + 0.3);
+    this.#interactive(this.#place(props.createDeskBooks(), 2.45, TABLE_TOP, BACK + 0.3), 'desk-books');
     this.#place(props.createOpenNotebook(), 1.98, TABLE_TOP, BACK + 0.48, -0.12);
     this.#place(props.createWaterBottle(), 1.36, TABLE_TOP, BACK + 0.22);
-    this.#place(props.createHandFan(), 2.4, 0.47, 0.75, 2.5);
+    this.#interactive(this.#place(props.createHandFan(), 2.4, 0.47, 0.75, 2.5), 'hand-fan');
     this.#place(props.createPottedPlant(), 0.52, 1.0, BACK + 0.1);
 
     const bat = this.#place(props.createCricketBat(), 2.86, 0.02, BACK + 0.24);
@@ -119,20 +126,21 @@ export class Bedroom {
     this.#hang(props.createCalendar(), 'left', -1.7, 1.82);
     this.#hang(props.createWallClock(), 'back', -1.45, 2.1);
     this.#hang(props.createTubeLight(), 'right', 0.2, 2.35);
-    this.#hang(props.createExamRoutine(), 'right', -1.1, 1.6);
+    this.#interactive(this.#hang(props.createExamRoutine(), 'right', -1.1, 1.6), 'exam-routine');
 
     this.coil = props.createMosquitoCoil();
-    this.#place(this.coil.object, -1.55, 0, 0.1);
+    this.#interactive(this.#place(this.coil.object, -1.55, 0, 0.1), 'mosquito-coil');
   }
 
   #placeInteractables() {
     const phone = this.#place(props.createPhone(), 1.6, TABLE_TOP, BACK + 0.56, 0.2);
+    this.#interactive(phone, 'phone');
 
     this.candle = props.createCandle();
-    this.#place(this.candle.object, -1.33, 0.465, BACK + 0.32);
+    this.#interactive(this.#place(this.candle.object, -1.33, 0.465, BACK + 0.32), 'candle');
 
     this.fanSwitch = props.createFanSwitch();
-    this.#hang(this.fanSwitch.object, 'left', 0.85, 1.3);
+    this.#interactive(this.#hang(this.fanSwitch.object, 'left', 0.85, 1.3), 'fan-switch');
 
     this.anchors.phone = phone.position.clone();
     this.anchors.candle = this.candle.object.position.clone().add(new THREE.Vector3(0, 0.3, 0));

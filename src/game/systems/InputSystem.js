@@ -33,7 +33,8 @@ export class InputSystem {
     window.addEventListener('keyup', (event) => this.held.delete(event.code), { signal });
     window.addEventListener('blur', () => this.held.clear(), { signal });
     window.addEventListener('mousemove', (event) => this.#onMouseMove(event), { signal });
-    surface.addEventListener('mousedown', () => this.captureMouse(), { signal });
+    // Only a real mouse: a finger tap must not capture the pointer.
+    surface.addEventListener('pointerdown', (event) => event.pointerType === 'mouse' && this.captureMouse(), { signal });
     document.addEventListener('pointerlockchange', () => this.onCaptureChange(this.mouseCaptured), { signal });
   }
 

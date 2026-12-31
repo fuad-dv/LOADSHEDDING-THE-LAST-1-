@@ -20,6 +20,7 @@ export class HUD {
           <button type="button" class="pause-button" aria-label="বিরতি / Pause" title="Pause (Esc)"><span class="pause-button__icon" aria-hidden="true"></span><span class="pause-button__key" aria-hidden="true">Esc</span></button>
         </div>
         <p class="look-hint" data-look-hint hidden><span lang="bn">ক্লিক করে মাউস দিয়ে চারপাশ দেখো</span> Click to look around with the mouse</p>
+        <span class="aim-dot" data-aim-dot aria-hidden="true" hidden></span>
         <div class="prompt" data-prompt hidden>
           <span class="prompt__name" data-prompt-name></span>
           <span class="prompt__action"><kbd>E</kbd> - Interact</span>
@@ -38,6 +39,7 @@ export class HUD {
     this.prompt = find('prompt');
     this.promptName = find('prompt-name');
     this.lookHint = find('look-hint');
+    this.aimDot = find('aim-dot');
     this.message = find('message');
     this.messageTitle = find('message-title');
     this.messageDetail = find('message-detail');
@@ -69,9 +71,10 @@ export class HUD {
     if (!paused) this.pauseButton.blur(); // so Space or Enter cannot re-trigger it mid-game
   }
 
-  /** While the cursor is free, explain how to take control of the camera. */
+  /** Free cursor: explain how to control the camera. Captured: show where the player aims. */
   setMouseCaptured(captured) {
     this.lookHint.hidden = captured;
+    this.aimDot.hidden = !captured;
   }
 
   completeObjective() {

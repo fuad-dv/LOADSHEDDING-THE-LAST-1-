@@ -12,7 +12,11 @@ try {
   const game = new Game({ canvas, uiRoot });
   game.start();
 
-  if (import.meta.env.DEV) window.__game = game; // debugging handle, dev server only
+  // Debugging handles for the browser console, dev server only.
+  if (import.meta.env.DEV) {
+    window.__game = game;
+    window.__state = await import('./systems/gameState.js');
+  }
 
   // Release GPU memory and listeners when Vite hot-reloads the page modules.
   if (import.meta.hot) {

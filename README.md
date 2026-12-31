@@ -42,15 +42,18 @@ npm run preview   # serve the production build
 | `src/game/systems/InputSystem.js` | Keyboard to movement and actions |
 | `src/game/systems/CollisionSystem.js` | Walls and furniture |
 | `src/game/systems/InteractionSystem.js` | Finds the nearest usable object |
+| `src/game/systems/PointerPicker.js` | Finds and highlights the object under the mouse or finger |
 | `src/game/systems/ThirdPersonCamera.js` | Over-the-shoulder camera: mouse look, follow, wall collision |
 | `src/game/systems/OcclusionSystem.js` | Fades walls and furniture that hide the player |
 | `src/game/utils/` | Mesh-building helpers and GPU clean-up |
+| `src/data/puzzles.js` | Object names; later all puzzle data |
 | `src/ui/` | `MainMenu`, `PauseMenu`, `HUD`, and a small DOM helper |
 
 ## Add an interactable object
 
 1. Place it in `Bedroom.js` and store its position in `this.anchors`.
-2. Register it in `Game.js`, in `#registerInteractables()`, with a name, radius and `onInteract`.
+2. To make it highlight, wrap it in `this.#interactive(object, 'my-id')` and add its name to `src/data/puzzles.js`.
+3. For the E key, register it in `Game.js`, in `#registerInteractables()`, with a name, radius and `onInteract`.
 
 ## Fonts
 

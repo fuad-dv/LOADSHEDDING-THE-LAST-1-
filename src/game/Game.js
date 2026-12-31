@@ -7,10 +7,13 @@ import { CollisionSystem } from './systems/CollisionSystem.js';
 import { InputSystem } from './systems/InputSystem.js';
 import { InteractionSystem } from './systems/InteractionSystem.js';
 import { OcclusionSystem } from './systems/OcclusionSystem.js';
+import { PointerPicker } from './systems/PointerPicker.js';
 import { ThirdPersonCamera } from './systems/ThirdPersonCamera.js';
 import { MainMenu } from '../ui/MainMenu.js';
 import { PauseMenu } from '../ui/PauseMenu.js';
 import { HUD } from '../ui/HUD.js';
+import { OBJECT_NAMES } from '../data/puzzles.js';
+import { resetGameState } from '../systems/gameState.js';
 
 export const State = Object.freeze({ MENU: 'menu', PLAYING: 'playing', PAUSED: 'paused' });
 
@@ -58,6 +61,12 @@ export class Game {
     this.interaction = new InteractionSystem((item) => this.hud.setPrompt(item));
     this.#registerInteractables();
 
+    // For now pointing and tapping only report the object; puzzles will hook in here.
+    this.picker = new PointerPicker(canvas, this.view.camera, this.bedroom.object, {
+      onHover: (id) => id && console.log(`[hover] ${id}: ${OBJECT_NAMES[id]}`),
+      onTap: (id) => console.log(`[tap] ${id}: ${OBJECT_NAMES[id]}`),
+    });
+
     const { signal } = this.listeners;
     window.addEventListener('resize', () => this.#resize(), { signal });
     window.addEventListener('blur', () => this.pause(), { signal });
@@ -74,6 +83,7 @@ export class Game {
 
   /** Starts a fresh round from the main menu or from "Restart". */
   play() {
+    resetGameState();
     this.player.reset();
     this.view.snapBehind(this.player);
     this.bedroom.reset();
@@ -88,6 +98,7 @@ export class Game {
     if (this.state !== State.PLAYING) return;
     this.state = State.PAUSED;
     this.input.setEnabled(false);
+    this.picker.setEnabled(false);
     this.input.releaseMouse();
     this.hud.setPaused(true);
     this.pauseMenu.show();
@@ -102,6 +113,7 @@ export class Game {
   quitToMenu() {
     this.state = State.MENU;
     this.input.setEnabled(false);
+    this.picker.setEnabled(false);
     this.interaction.clear();
     this.pauseMenu.hide();
     this.hud.hide();
@@ -115,6 +127,7 @@ export class Game {
     this.#runLoop(false);
     this.listeners.abort();
     this.input.dispose();
+    this.picker.dispose();
     this.menu.dispose();
     this.pauseMenu.dispose();
     this.hud.dispose();
@@ -128,6 +141,7 @@ export class Game {
     this.pauseMenu.hide();
     this.hud.setPaused(false);
     this.input.setEnabled(true);
+    this.picker.setEnabled(true);
     this.hud.setMouseCaptured(this.input.mouseCaptured);
     this.input.captureMouse();
     this.#runLoop(true);
@@ -138,7 +152,7 @@ export class Game {
 
     this.interaction.add({
       id: 'phone',
-      name: 'ফোন · Phone',
+      name: OBJECT_NAMES.phone,
       position: anchors.phone,
       radius: 0.95,
       onInteract: () => {
@@ -149,7 +163,7 @@ export class Game {
 
     this.interaction.add({
       id: 'candle',
-      name: 'মোমবাতি · Candle',
+      name: OBJECT_NAMES.candle,
       position: anchors.candle,
       radius: 0.85,
       onInteract: () => {
@@ -164,7 +178,7 @@ export class Game {
 
     this.interaction.add({
       id: 'fan-switch',
-      name: 'ফ্যানের সুইচ · Fan switch',
+      name: OBJECT_NAMES['fan-switch'],
       position: anchors.fanSwitch,
       radius: 0.8,
       onInteract: () => {
@@ -213,7 +227,10 @@ export class Game {
     this.view.update(delta, this.player, this.moveInput.lengthSq() > 0, !playing);
     this.occlusion.update(delta, this.view.camera.position, this.player.position);
 
-    if (playing) this.interaction.update(this.player.position);
+    if (playing) {
+      this.interaction.update(this.player.position);
+      this.picker.update();
+    }
     this.#render();
   }
 

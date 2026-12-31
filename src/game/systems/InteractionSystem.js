@@ -7,6 +7,7 @@
  * @property {import('three').Vector3} position
  * @property {number} radius reach in metres, measured along the floor
  * @property {() => void} onInteract
+ * @property {() => boolean} [isActive] skipped while this returns false
  */
 export class InteractionSystem {
   /** @param {(item: Interactable | null) => void} onFocusChange */
@@ -25,6 +26,7 @@ export class InteractionSystem {
     let closest = null;
     let closestDistance = Infinity;
     for (const item of this.items) {
+      if (item.isActive && !item.isActive()) continue;
       const distance = Math.hypot(item.position.x - playerPosition.x, item.position.z - playerPosition.z);
       if (distance <= item.radius && distance < closestDistance) {
         closest = item;

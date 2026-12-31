@@ -274,6 +274,7 @@ button.slot[aria-pressed='true'] { border-color: var(--marigold); background: #4
 }
 @media (max-width: 560px) {
   .joystick { bottom: calc(116px + env(safe-area-inset-bottom)); } /* above the inventory bar */
+  .touch .message { bottom: calc(244px + env(safe-area-inset-bottom)); } /* above the joystick */
   .status { display: none; }
   .objective, .hud__right { top: 12px; }
   .objective { left: 12px; }

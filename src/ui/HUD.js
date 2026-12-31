@@ -1,4 +1,5 @@
 // In-game overlay: objective, status, interaction prompt and short messages.
+import { OBJECTIVE } from '../data/puzzles.js';
 import { element } from './dom.js';
 import { InventoryBar } from './InventoryBar.js';
 import { Joystick } from './Joystick.js';
@@ -16,7 +17,7 @@ export class HUD {
         <div class="hud__right">
           <span class="battery" data-battery hidden>
             <span class="battery__icon" aria-hidden="true"></span>
-            <span class="visually-hidden">Phone battery</span>1%
+            <span class="visually-hidden">Phone battery</span><span data-battery-level></span>
           </span>
           <span class="status"><span lang="bn">কারেন্ট নাই</span> Power cut</span>
           <button type="button" class="pause-button" aria-label="বিরতি / Pause" title="Pause (Esc)"><span class="pause-button__icon" aria-hidden="true"></span><span class="pause-button__key" aria-hidden="true">Esc</span></button>
@@ -38,6 +39,7 @@ export class HUD {
     this.objectiveBn = find('objective-bn');
     this.objectiveEn = find('objective-en');
     this.battery = find('battery');
+    this.batteryLevel = find('battery-level');
     this.prompt = find('prompt');
     this.promptName = find('prompt-name');
     this.lookHint = find('look-hint');
@@ -64,11 +66,18 @@ export class HUD {
   }
 
   reset() {
-    this.objective.classList.remove('is-done');
-    this.objectiveBn.textContent = 'ফোনটা খুঁজে বের করো';
-    this.objectiveEn.textContent = 'Find your phone';
-    this.battery.hidden = true;
     this.#hideMessage();
+  }
+
+  /** Shows the objective, and the phone's battery once the player has the phone. */
+  showProgress({ flags, battery }) {
+    const done = flags[OBJECTIVE.flag];
+    const { title, detail } = done ? OBJECTIVE.after : OBJECTIVE.before;
+    this.objective.classList.toggle('is-done', done);
+    this.objectiveBn.textContent = title;
+    this.objectiveEn.textContent = detail;
+    this.battery.hidden = !flags.phoneFound;
+    this.batteryLevel.textContent = `${battery}%`;
   }
 
   setPaused(paused) {
@@ -82,13 +91,6 @@ export class HUD {
     this.lookHint.hidden = captured;
     this.aimDot.hidden = !captured;
     this.inventory.setMouseCaptured(captured);
-  }
-
-  completeObjective() {
-    this.objective.classList.add('is-done');
-    this.objectiveBn.textContent = 'ফোন পাওয়া গেছে';
-    this.objectiveEn.textContent = 'Phone found';
-    this.battery.hidden = false;
   }
 
   /** @param {{ name: string } | null} item */

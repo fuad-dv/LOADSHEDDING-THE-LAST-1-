@@ -14,10 +14,20 @@ export const OBJECT_NAMES = {
   matchbox: 'ম্যাচের বাক্স · Matchbox',
 };
 
-/** Objects the player can carry. The icon is shown in the inventory bar. */
+/**
+ * Objects the player can carry. The icon is shown in the inventory bar.
+ * Optional: `needs` is a flag that must be set before it can be picked up, `flag` is set
+ * by picking it up, and `message` is shown then.
+ */
 export const ITEMS = {
   // `new URL(...)` lets Vite find the file and give it the right address in the final build.
   matchbox: { icon: new URL('../assets/icons/matchbox.svg', import.meta.url).href },
+  phone: {
+    icon: new URL('../assets/icons/phone.svg', import.meta.url).href,
+    needs: 'booksMoved',
+    flag: 'phoneFound',
+    message: { title: 'ফোন পাইছি! চার্জ ১%', detail: 'Got the phone! Battery: 1%. Nobody breathe.', kind: 'danger' },
+  },
 };
 
 /** Progress at the start of a round. Add a flag here before using it. */
@@ -25,11 +35,19 @@ export const START_PROGRESS = {
   flags: {
     candleLit: false,
     drawerUnlocked: false,
+    booksMoved: false,
     phoneFound: false,
     windowOpen: false,
     coilLit: false,
   },
   battery: 1, // the phone starts at 1%
+};
+
+/** The task at the top of the screen. Once `flag` is set, `after` replaces `before`. */
+export const OBJECTIVE = {
+  before: { title: 'ফোনটা খুঁজে বের করো', detail: 'Find your phone' },
+  flag: 'phoneFound',
+  after: { title: 'ফোন পাওয়া গেছে', detail: 'Phone found' },
 };
 
 // ---- Puzzle 1: drawer -> matchbox -> candle ----
@@ -82,6 +100,20 @@ export const LOCKS = {
   },
 };
 
+// ---- Puzzle 2: candle light -> move the books -> phone ----
+
+/** Things that can be moved aside once `needs` is set. Moving one sets `flag`. */
+export const MOVABLES = {
+  'desk-books': {
+    needs: 'candleLit',
+    blocked: { title: 'কিছু দেখা যায় না!', detail: 'Can’t see a thing! Is this a book or a brick?' },
+    flag: 'booksMoved',
+    message: { title: 'বইয়ের নিচে ফোন!', detail: 'The phone was under the books. The last place you would ever look.' },
+  },
+};
+
+// ---- Both puzzles ----
+
 /** What an item does when used on an object: it sets `flag` and shows `message`. */
 export const ITEM_USES = [
   {
@@ -103,6 +135,13 @@ export const WRONG_ITEM = {
     'fan-switch': { title: 'ম্যাচ দিয়ে কারেন্ট আসে না', detail: 'Matches do not bring the current back.' },
     'hand-fan': { title: 'এইটাই শেষ ভরসা, পোড়ায়ো না!', detail: 'This is your last hope. Do not burn it!' },
   },
+  phone: {
+    default: { title: 'ফোন দিয়ে সব হয় না, ভাই', detail: 'There is no app for that, bhai.' },
+    candle: { title: 'মোমবাতিতে চার্জ হয় না', detail: 'A candle is not a charger.' },
+    'fan-switch': { title: 'সুইচে চার্জার পোর্ট নাই', detail: 'No charging port here. And no current.' },
+    'desk-books': { title: 'আবার বইয়ের নিচে? না!', detail: 'Back under the books? Never again.' },
+    'exam-routine': { title: 'ছবি তুললে চার্জ শেষ', detail: 'One photo and the battery is gone.' },
+  },
 };
 
 /**
@@ -120,7 +159,10 @@ export const LOOK_MESSAGES = {
     flag: 'drawerUnlocked',
     after: { title: 'এখন শুধু পুরান প্রেমপত্র', detail: 'Only old love letters left. Close your eyes.' },
   },
-  'desk-books': { before: { title: 'পড়া? এই অন্ধকারে?', detail: 'Study? In this darkness? Nice excuse.' } },
+  // Only the cable can be tapped while the phone is still under the books.
+  phone: { before: { title: 'চার্জারের তার বইয়ের নিচে গেছে', detail: 'A charger cable goes under the books. Hmm.' } },
+  // Used after the books were moved; until then MOVABLES decides.
+  'desk-books': { before: { title: 'বই সরাইছি, এইটাই আজকের পড়া', detail: 'You moved the books. That counts as studying.' } },
   'wall-shelf': { before: { title: 'ট্রফিটা ক্লাস টু-এর', detail: 'That trophy is from class two.' } },
   'hand-fan': { before: { title: 'হাতপাখা: চার্জ লাগে না', detail: 'Hand fan: 100% battery since forever.' } },
   'mosquito-coil': { before: { title: 'মশারা এটাকে ধূপ ভাবে', detail: 'The mosquitoes think it is incense.' } },

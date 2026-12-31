@@ -80,7 +80,7 @@ export class Game {
 
     // Picked-up items leave the room; a restart brings them back.
     this.stopItemSync = onItemsChange(() => this.bedroom.setCollected(gameState.items));
-    this.stopFlagSync = onFlagChange(() => this.bedroom.showProgress(gameState.flags));
+    this.stopFlagSync = onFlagChange(() => this.#showProgress());
 
     this.picker = new PointerPicker(canvas, this.view.camera, this.bedroom.object, {
       onHover: (id) => id && console.log(`[hover] ${id}: ${OBJECT_NAMES[id]}`),
@@ -107,10 +107,10 @@ export class Game {
     this.player.reset();
     this.view.snapBehind(this.player);
     this.bedroom.reset();
-    this.bedroom.showProgress(gameState.flags);
     this.puzzles.reset();
     this.fanSwitchOn = true;
     this.hud.reset();
+    this.#showProgress();
     this.menu.hide();
     this.hud.show();
     this.#enterPlaying();
@@ -173,6 +173,11 @@ export class Game {
     this.#runLoop(true);
   }
 
+  #showProgress() {
+    this.bedroom.showProgress(gameState.flags);
+    this.hud.showProgress(gameState);
+  }
+
   /** Opens a window over the game. The room keeps running behind it, but takes no input. */
   #openDialog(dialog, ...content) {
     this.state = State.DIALOG;
@@ -200,10 +205,6 @@ export class Game {
 
     // Objects that do something of their own when no puzzle rule applies.
     this.actions = {
-      phone: () => {
-        this.hud.completeObjective();
-        this.hud.showMessage({ title: 'Battery: 1%', detail: 'চার্জার আছে, কারেন্ট নাই। Charger, but no current.', kind: 'danger' });
-      },
       'fan-switch': () => {
         this.fanSwitchOn = !this.fanSwitchOn;
         fanSwitch.setOn(this.fanSwitchOn);
@@ -213,14 +214,15 @@ export class Game {
 
     // Where the E key works. Tapping works on every interactive object, from any distance.
     const reachable = [
-      ['phone', anchors.phone, 0.95],
+      ['phone', anchors.phone, 1.1],
+      ['desk-books', anchors.books, 1.1],
       ['candle', anchors.candle, 0.85],
       ['fan-switch', anchors.fanSwitch, 0.8],
       ['desk-drawer', anchors.drawer, 0.8],
       ['exam-routine', anchors.examRoutine, 0.9],
     ];
     for (const [id, position, radius] of reachable) {
-      this.interaction.add({ id, name: OBJECT_NAMES[id], position, radius, onInteract: () => this.#use(id) });
+      this.interaction.add({ id, name: OBJECT_NAMES[id], position, radius, onInteract: () => this.#use(id), isActive: () => this.puzzles.isUseful(id) });
     }
   }
 

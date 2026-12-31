@@ -5,6 +5,8 @@ import { calendarTexture, matTexture, phoneScreenTexture, posterTexture, routine
 
 const NO_CAST = { cast: false };
 
+/** The light is separate from the object, so that hiding the phone does not hide the light:
+ *  a change in the number of lights makes three.js rebuild every shader, which stutters. */
 export function createPhone() {
   const phone = group(box([0.12, 0.014, 0.23], material('#15181f', { roughness: 0.4 }), [0, 0.008, 0], NO_CAST));
   const screen = mesh(
@@ -16,9 +18,7 @@ export function createPhone() {
   screen.rotation.x = -Math.PI / 2;
   phone.add(screen);
 
-  const glow = new THREE.PointLight('#6db8ff', 0.9, 1.6, 2);
-  glow.position.y = 0.25;
-  phone.add(glow);
+  const light = new THREE.PointLight('#6db8ff', 0, 1.6, 2);
 
   // A dead charger lead, trailing off the back of the table.
   const cable = new THREE.CatmullRomCurve3([
@@ -28,7 +28,7 @@ export function createPhone() {
     new THREE.Vector3(-0.05, 0.01, -0.46),
   ]);
   phone.add(mesh(new THREE.TubeGeometry(cable, 12, 0.006, 4), material('#e8e8e8'), [0, 0, 0], NO_CAST));
-  return phone;
+  return { object: phone, light };
 }
 
 /** Candle with a flickering warm light. `setLit` turns flame, glow and light on or off. */
@@ -170,6 +170,7 @@ export function createWaterBottle() {
   );
 }
 
+/** Pile of books that hops aside, one book after the other. */
 export function createDeskBooks() {
   const stack = group();
   const colours = ['#3d63ae', '#d8344a', '#f0a52e', '#2f8f88'];
@@ -185,7 +186,34 @@ export function createDeskBooks() {
     y += height;
     stack.add(book);
   });
-  return stack;
+
+  const SECONDS = 0.45; // per book
+  const DELAY = 0.12; // between books, top one first
+  const ASIDE = 0.27; // metres to the right
+  const LIFT = 0.016; // the pile lies on the phone until it is moved
+  const restY = stack.children.map((book) => book.position.y);
+  let moved = false;
+  let progress = 0; // seconds into the animation
+  let lastTime = 0;
+
+  return {
+    object: stack,
+    /** `instantly` skips the animation, for a new round. */
+    setMoved(value, instantly = false) {
+      if (value !== moved || instantly) progress = value && instantly ? Infinity : 0;
+      moved = value;
+    },
+    update(time) {
+      if (moved) progress += time - lastTime;
+      lastTime = time;
+      stack.children.forEach((book, index) => {
+        const start = (stack.children.length - 1 - index) * DELAY;
+        const amount = THREE.MathUtils.smoothstep(progress, start, start + SECONDS);
+        book.position.x = amount * ASIDE;
+        book.position.y = restY[index] + LIFT * (1 - amount) + Math.sin(amount * Math.PI) * 0.12;
+      });
+    },
+  };
 }
 
 export function createOpenNotebook() {

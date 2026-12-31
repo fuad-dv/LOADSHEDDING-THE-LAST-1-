@@ -11,6 +11,7 @@ import * as props from './props.js';
 const BACK = -ROOM.depth / 2;
 const LEFT = -ROOM.width / 2;
 const TABLE_TOP = 0.78;
+const PHONE_LIGHT = { hidden: 0.4, visible: 0.5, taken: 0 }; // a little leaks out from under the books
 
 export class Bedroom {
   constructor() {
@@ -43,12 +44,15 @@ export class Bedroom {
     this.candle.update(time);
     this.coil.update(time);
     this.drawer.update(time);
+    this.books.update(time);
   }
 
   /** The look for the start screen: everything untouched, with the candle on for the mood. */
   reset() {
     this.#setCandle(true);
     this.drawer.setOpen(false, true);
+    this.books.setMoved(false, true);
+    this.phone.light.intensity = PHONE_LIGHT.hidden;
     this.fanSwitch.setOn(true);
   }
 
@@ -56,6 +60,9 @@ export class Bedroom {
   showProgress(flags) {
     this.#setCandle(flags.candleLit);
     this.drawer.setOpen(flags.drawerUnlocked);
+    this.books.setMoved(flags.booksMoved);
+    const phone = flags.phoneFound ? 'taken' : flags.booksMoved ? 'visible' : 'hidden';
+    this.phone.light.intensity = PHONE_LIGHT[phone];
   }
 
   /** Hides the items the player has picked up and shows the others. */
@@ -137,7 +144,8 @@ export class Bedroom {
     this.#hang(furniture.createWallHook(), 'left', 0.35, 1.75);
 
     this.#place(props.createFloorMat(), 0.55, 0, 0.45);
-    this.#interactive(this.#place(props.createDeskBooks(), 2.45, TABLE_TOP, BACK + 0.3), 'desk-books');
+    this.books = props.createDeskBooks();
+    this.#interactive(this.#place(this.books.object, 2.33, TABLE_TOP, BACK + 0.3), 'desk-books');
     this.#place(props.createOpenNotebook(), 1.98, TABLE_TOP, BACK + 0.48, -0.12);
     this.#place(props.createWaterBottle(), 1.36, TABLE_TOP, BACK + 0.22);
     this.#interactive(this.#place(props.createHandFan(), 2.4, 0.47, 0.75, 2.5), 'hand-fan');
@@ -163,8 +171,11 @@ export class Bedroom {
   }
 
   #placeInteractables() {
-    const phone = this.#place(props.createPhone(), 1.6, TABLE_TOP, BACK + 0.56, 0.2);
-    this.#interactive(phone, 'phone');
+    // Under the books, turned sideways so that only the charger cable sticks out.
+    this.phone = props.createPhone();
+    this.#carryable(this.#place(this.phone.object, 2.33, TABLE_TOP, BACK + 0.3, Math.PI / 2), 'phone');
+    this.#place(this.phone.light, 2.33, TABLE_TOP + 0.25, BACK + 0.3);
+    this.phone.light.intensity = PHONE_LIGHT.hidden;
 
     this.candle = props.createCandle();
     this.#interactive(this.#place(this.candle.object, -1.33, 0.465, BACK + 0.32), 'candle');
@@ -172,7 +183,8 @@ export class Bedroom {
     this.fanSwitch = props.createFanSwitch();
     this.#interactive(this.#hang(this.fanSwitch.object, 'left', 0.85, 1.3), 'fan-switch');
 
-    this.anchors.phone = phone.position.clone();
+    this.anchors.phone = this.phone.object.position.clone();
+    this.anchors.books = this.books.object.position.clone();
     this.anchors.candle = this.candle.object.position.clone().add(new THREE.Vector3(0, 0.3, 0));
     this.anchors.fanSwitch = this.fanSwitch.object.position.clone();
     this.anchors.drawer = new THREE.Vector3(2.03, 0.7, BACK + 0.75);
@@ -180,7 +192,7 @@ export class Bedroom {
 
   /**
    * An interactive object lying in the room that can go into the inventory. Its id must be
-   * in ITEMS. Unused since the matchbox moved into the drawer; later items will need it.
+   * in ITEMS.
    */
   #carryable(object, id) {
     this.items.set(id, this.#interactive(object, id));

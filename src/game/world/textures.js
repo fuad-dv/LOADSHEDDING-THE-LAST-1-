@@ -175,7 +175,8 @@ export function calendarTexture() {
 /** Hand-ruled exam routine. Large, because the player also reads it close up. */
 export function routineTexture() {
   const { title, columns, rows, note } = EXAM_ROUTINE;
-  return canvasTexture(512, 680, (ctx, w, h) => {
+  let codes = {};
+  const draw = (ctx, w, h) => {
     const font = (size) => `800 ${size}px "Baloo Da 2", sans-serif`;
     const top = 104;
     const headHeight = 52;
@@ -209,7 +210,7 @@ export function routineTexture() {
       ctx.fillStyle = '#2b3350';
       ctx.font = font(36);
       ctx.fillText(row.date, centre(0), y + 53);
-      ctx.fillText(row.room, centre(2), y + 53);
+      ctx.fillText(row.room ?? codes[row.lock] ?? '', centre(2), y + 53);
       ctx.font = font(30);
       ctx.fillText(`${row.subject} ${row.english}`, centre(1), y + 51, 230);
       if (!row.circled) return;
@@ -227,7 +228,15 @@ export function routineTexture() {
     ctx.rotate(-0.04);
     ctx.fillText(note, 0, 0);
     ctx.restore();
-  });
+  };
+  const texture = canvasTexture(512, 680, draw);
+  texture.userData.setCodes = (newCodes) => {
+    codes = newCodes;
+    const canvas = texture.image;
+    draw(canvas.getContext('2d'), canvas.width, canvas.height);
+    texture.needsUpdate = true; // send the new picture to the graphics card
+  };
+  return texture;
 }
 
 /** 1% battery on the phone's lock screen. */

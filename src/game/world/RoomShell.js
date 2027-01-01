@@ -2,6 +2,7 @@
 // Each wall is its own group, so the camera system can fade one without the others.
 import * as THREE from 'three';
 import { ROOM, WINDOW } from '../config.js';
+import { keepSeparate } from '../utils/bake.js';
 import { box, cylinder, group, hitArea, material, mesh } from '../utils/build.js';
 import { floorTexture, nightViewTexture } from './textures.js';
 
@@ -17,25 +18,27 @@ const LONG_X = ROOM.width + OVERRUN * 2;
 const LONG_Z = ROOM.depth + OVERRUN + OVERRUN_BACK;
 const MID_Z = (OVERRUN - OVERRUN_BACK) / 2;
 
-/** @returns {{ object: THREE.Group, walls: Record<'back'|'left'|'right'|'front', THREE.Group>, window: object }} */
+/** @returns {{ object: THREE.Group, walls: Record<'back'|'left'|'right'|'front', THREE.Group>, window: object, door: THREE.Group }} */
 export function createRoomShell() {
   const window = createWindow();
+  const door = createDoor();
   const walls = {
     back: group(createBackWall(), createWallTrim('back'), window.object),
-    left: group(createSideWall('left'), createWallTrim('left'), createDoor()),
+    left: group(createSideWall('left'), createWallTrim('left'), door),
     right: group(createSideWall('right'), createWallTrim('right')),
     front: group(createSideWall('front'), createWallTrim('front')),
   };
+  Object.values(walls).forEach(keepSeparate); // they fade one by one
   const object = group(createFloor(), createCeiling(), createNightView(), createMoonBlind(), ...Object.values(walls));
   object.name = 'room-shell';
-  return { object, walls, window };
+  return { object, walls, window, door };
 }
 
 function createFloor() {
   const slab = box([LONG_X, 0.24, LONG_Z], material('#5a3030'), [0, -0.13, MID_Z], { cast: false });
   const surface = mesh(
     new THREE.PlaneGeometry(ROOM.width, ROOM.depth),
-    new THREE.MeshStandardMaterial({ map: floorTexture(), roughness: 0.62 }),
+    new THREE.MeshLambertMaterial({ map: floorTexture() }),
     [0, 0, 0],
     { cast: false },
   );
@@ -91,7 +94,7 @@ export function placeOnWall(object, side, along = 0, y = 0) {
 /** Window with two glass panels that swing outward, and curtains that move in the wind. */
 function createWindow() {
   const wood = material('#5b3a2b');
-  const iron = material('#26323f', { metalness: 0.4, roughness: 0.6 });
+  const iron = material('#26323f');
   const cloth = material('#f0a52e', { side: THREE.DoubleSide });
   const { width, bottom, top } = WINDOW;
   const height = top - bottom;
@@ -111,8 +114,8 @@ function createWindow() {
 
   // The part the player can use: panels, latch, and an area to tap (the gaps let taps through).
   const panels = [-1, 1].map((side) => createPanel(side, width / 2, height, wood));
-  for (const panel of panels) panel.position.y = middle;
-  const latch = box([0.1, 0.2, 0.03], material('#e0b04a', { metalness: 0.6, roughness: 0.35 }), [width / 2 - 0.03, 0, 0.03], { cast: false });
+  for (const panel of panels) keepSeparate(panel).position.y = middle;
+  const latch = box([0.1, 0.2, 0.03], material('#e0b04a'), [width / 2 - 0.03, 0, 0.03], { cast: false });
   panels[0].add(latch); // so it swings away with the left panel
   const usable = group(...panels, hitArea([width, height, 0.02], [0, middle, 0]));
   result.add(usable);
@@ -124,7 +127,7 @@ function createWindow() {
   const curtains = [-1, 1].map((side) =>
     mesh(pleatedCloth(0.32, height + 0.42), cloth, [side * (width / 2 + 0.17), middle - 0.05, 0.12]),
   );
-  result.add(...curtains);
+  result.add(...curtains.map(keepSeparate));
 
   const SPEED = 2.5;
   let open = false;
@@ -152,7 +155,7 @@ function createWindow() {
 
 /** Half of the window, hinged at the outer edge. side -1 is left, 1 is right. */
 function createPanel(side, width, height, wood) {
-  const glass = material('#9cc4ff', { roughness: 0.2, transparent: true, opacity: 0.22, depthWrite: false });
+  const glass = material('#9cc4ff', { transparent: true, opacity: 0.22, depthWrite: false });
   glass.userData.opacity = 0.22;
   const flat = { cast: false, receive: false };
   const centre = -side * (width / 2); // from the hinge toward the middle of the window
@@ -179,7 +182,7 @@ function createDoor() {
   const wood = material('#7a4a2e');
   const panel = material('#8f5a37');
   const frame = material('#4b2d20');
-  const brass = material('#e0b04a', { metalness: 0.6, roughness: 0.35 });
+  const brass = material('#e0b04a');
   const result = group();
   result.position.set(-HALF_W, 0, 1.55);
   result.rotation.y = Math.PI / 2; // local +z faces into the room

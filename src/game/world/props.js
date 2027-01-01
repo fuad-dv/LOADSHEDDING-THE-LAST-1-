@@ -1,5 +1,6 @@
 // Small objects, including the three the player can use.
 import * as THREE from 'three';
+import { keepSeparate } from '../utils/bake.js';
 import { box, cylinder, group, hitArea, material, mesh } from '../utils/build.js';
 import { calendarTexture, matTexture, phoneScreenTexture, posterTexture, routineTexture, softDotTexture } from './textures.js';
 
@@ -8,7 +9,7 @@ const NO_CAST = { cast: false };
 /** The light is separate from the object, so that hiding the phone does not hide the light:
  *  a change in the number of lights makes three.js rebuild every shader, which stutters. */
 export function createPhone() {
-  const phone = group(box([0.12, 0.014, 0.23], material('#15181f', { roughness: 0.4 }), [0, 0.008, 0], NO_CAST));
+  const phone = group(box([0.12, 0.014, 0.23], material('#15181f'), [0, 0.008, 0], NO_CAST));
   const screen = mesh(
     new THREE.PlaneGeometry(0.105, 0.21),
     new THREE.MeshBasicMaterial({ map: phoneScreenTexture(), toneMapped: false }),
@@ -35,7 +36,7 @@ export function createPhone() {
 export function createCandle() {
   const wax = material('#fff0cf', { emissive: '#ff9a3c', emissiveIntensity: 0.25 });
   const object = group(
-    cylinder(0.1, 0.08, 0.02, 12, material('#b9c3c9', { metalness: 0.5, roughness: 0.4 }), [0, 0.01, 0], NO_CAST),
+    cylinder(0.1, 0.08, 0.02, 12, material('#b9c3c9'), [0, 0.01, 0], NO_CAST),
     cylinder(0.034, 0.038, 0.2, 10, wax, [0, 0.12, 0], NO_CAST),
     cylinder(0.004, 0.004, 0.03, 4, material('#221a1a'), [0, 0.235, 0], NO_CAST),
   );
@@ -78,6 +79,7 @@ export function createCandle() {
 
   return {
     object,
+    light,
     get lit() {
       return lit;
     },
@@ -109,7 +111,7 @@ class SpiralCurve extends THREE.Curve {
 /** Mosquito coil leaning on its stand. `setLit` turns the ember and the smoke on or off. */
 export function createMosquitoCoil() {
   const tilted = group(
-    cylinder(0.19, 0.15, 0.025, 14, material('#aeb8bd', { metalness: 0.5, roughness: 0.45 }), [0, 0.013, 0], NO_CAST),
+    cylinder(0.19, 0.15, 0.025, 14, material('#aeb8bd'), [0, 0.013, 0], NO_CAST),
     mesh(new THREE.TubeGeometry(new SpiralCurve(), 72, 0.011, 4), material('#3f8a4d'), [0, 0.055, 0], NO_CAST),
   );
   tilted.position.y = 0.17;
@@ -166,7 +168,7 @@ export function createFanSwitch() {
     box([0.05, 0.05, 0.02], material('#3b3340'), [-0.075, 0, 0.035], NO_CAST),
   );
   const rocker = box([0.05, 0.09, 0.03], material('#ffffff'), [0.05, 0, 0.038], NO_CAST);
-  object.add(rocker);
+  object.add(keepSeparate(rocker));
 
   const setOn = (on) => {
     rocker.rotation.x = on ? 0.35 : -0.35;
@@ -177,7 +179,7 @@ export function createFanSwitch() {
 
 export function createWaterBottle() {
   return group(
-    cylinder(0.05, 0.05, 0.2, 10, material('#6fc3e8', { transparent: true, opacity: 0.6, roughness: 0.2 }), [0, 0.1, 0]),
+    cylinder(0.05, 0.05, 0.2, 10, material('#6fc3e8', { transparent: true, opacity: 0.6 }), [0, 0.1, 0]),
     cylinder(0.046, 0.046, 0.1, 10, material('#2f8fc9'), [0, 0.052, 0], NO_CAST),
     cylinder(0.022, 0.05, 0.05, 10, material('#6fc3e8', { transparent: true, opacity: 0.6 }), [0, 0.225, 0], NO_CAST),
     cylinder(0.026, 0.026, 0.035, 8, material('#2456a6'), [0, 0.262, 0], NO_CAST),
@@ -189,10 +191,44 @@ export function createScrewdriver() {
   const orange = material('#ff7a2f', { emissive: '#ff7a2f', emissiveIntensity: 0.15 });
   const handle = group(
     cylinder(0.026, 0.022, 0.13, 6, orange, [0, 0.1, 0], NO_CAST),
-    cylinder(0.008, 0.008, 0.06, 5, material('#c9d2dc', { metalness: 0.6, roughness: 0.3 }), [0, 0.01, 0], NO_CAST),
+    cylinder(0.008, 0.008, 0.06, 5, material('#c9d2dc'), [0, 0.01, 0], NO_CAST),
   );
   handle.rotation.z = -0.25;
   return group(handle, hitArea([0.2, 0.42, 0.2], [0, -0.03, 0]));
+}
+
+/** মুড়ির টিন: every home has one. */
+export function createMuriTin() {
+  return group(
+    cylinder(0.13, 0.13, 0.26, 12, material('#c9d2dc'), [0, 0.13, 0]),
+    cylinder(0.132, 0.132, 0.09, 12, material('#d8344a'), [0, 0.13, 0], NO_CAST), // paper label
+    cylinder(0.136, 0.136, 0.04, 12, material('#f0a52e'), [0, 0.28, 0]),
+    cylinder(0.025, 0.025, 0.025, 6, material('#7a4a2e'), [0, 0.31, 0], NO_CAST),
+  );
+}
+
+export function createTeaCup() {
+  const cup = group(
+    cylinder(0.065, 0.05, 0.012, 10, material('#f7efda'), [0, 0.006, 0], NO_CAST), // saucer
+    cylinder(0.04, 0.028, 0.06, 10, material('#f7efda'), [0, 0.042, 0], NO_CAST),
+    cylinder(0.034, 0.034, 0.003, 10, material('#7a3b1a'), [0, 0.072, 0], NO_CAST), // cold tea
+  );
+  const handle = mesh(new THREE.TorusGeometry(0.018, 0.005, 5, 8), material('#f7efda'), [0.045, 0.045, 0], NO_CAST);
+  return group(cup, handle, hitArea([0.16, 0.13, 0.16], [0, 0.05, 0]));
+}
+
+/** Grandfather's radio. Works on batteries nobody sells any more. */
+export function createRadio() {
+  const radio = group(
+    box([0.26, 0.15, 0.08], material('#8a3b2a'), [0, 0.075, 0], NO_CAST),
+    box([0.12, 0.1, 0.006], material('#d9b98a'), [-0.055, 0.07, 0.042], NO_CAST), // speaker
+    box([0.09, 0.03, 0.006], material('#f7efda'), [0.065, 0.105, 0.042], NO_CAST), // scale
+  );
+  for (const x of [0.04, 0.09]) radio.add(box([0.026, 0.026, 0.012], material('#23283a'), [x, 0.045, 0.045], NO_CAST));
+  const aerial = cylinder(0.004, 0.004, 0.24, 4, material('#c9d2dc'), [0.06, 0.25, 0], NO_CAST);
+  aerial.rotation.z = -0.5;
+  radio.add(aerial);
+  return radio;
 }
 
 export function createPowerBank() {
@@ -208,7 +244,7 @@ export function createPowerBank() {
 export function createBackpack() {
   const cloth = material('#3d63ae');
   const dark = material('#26407a');
-  const zip = material('#f0b429', { metalness: 0.5, roughness: 0.4 });
+  const zip = material('#f0b429');
   const object = group(
     box([0.36, 0.38, 0.2], cloth, [0, 0.19, 0]),
     box([0.31, 0.006, 0.15], material('#10182e'), [0, 0.381, 0], NO_CAST), // seen when open
@@ -229,7 +265,7 @@ export function createBackpack() {
     box([0.1, 0.03, 0.025], dark, [0, 0.145, 0.09], NO_CAST), // handle
   );
   lid.position.set(0, 0.38, -0.1);
-  object.add(lid);
+  object.add(keepSeparate(lid));
 
   const SPEED = 6;
   let open = false;
@@ -265,7 +301,7 @@ export function createDeskBooks() {
     book.position.y = y + height / 2;
     book.rotation.y = [0.1, -0.12, 0.2, -0.05][index];
     y += height;
-    stack.add(book);
+    stack.add(keepSeparate(book));
   });
 
   const SECONDS = 0.45; // per book
@@ -326,7 +362,7 @@ export function createHandFan() {
 export function createFloorMat() {
   const mat = mesh(
     new THREE.BoxGeometry(2.1, 0.015, 1.5),
-    new THREE.MeshStandardMaterial({ map: matTexture(), roughness: 1 }),
+    new THREE.MeshLambertMaterial({ map: matTexture() }),
     [0, 0.008, 0],
     NO_CAST,
   );
@@ -382,27 +418,31 @@ export function createCalendar() {
   return framedPicture(0.36, 0.47, calendarTexture());
 }
 
+/** `setCodes` redraws the poster, because the drawer code is different in every round. */
 export function createExamRoutine() {
-  return framedPicture(0.5, 0.66, routineTexture());
+  const texture = routineTexture();
+  return { object: framedPicture(0.5, 0.66, texture), picture: texture.image, setCodes: texture.userData.setCodes };
 }
 
-/** Tube light: installed, wired, and useless tonight. */
+/** Tube light: installed, wired, and useless until the current comes back. */
 export function createTubeLight() {
-  const tube = cylinder(0.018, 0.018, 1.1, 8, material('#e6edf2', { roughness: 0.35 }), [0, 0, 0.075], NO_CAST);
+  const glass = material('#e6edf2', { emissive: '#f4faff', emissiveIntensity: 0 });
+  const tube = cylinder(0.018, 0.018, 1.1, 8, glass, [0, 0, 0.075], NO_CAST);
   tube.rotation.z = Math.PI / 2;
   const cap = material('#b9c3c9');
-  return group(
+  const object = group(
     box([1.22, 0.07, 0.045], material('#f3ead6'), [0, 0, 0.022], NO_CAST),
     box([0.04, 0.06, 0.06], cap, [-0.56, 0, 0.065], NO_CAST),
     box([0.04, 0.06, 0.06], cap, [0.56, 0, 0.065], NO_CAST),
     tube,
   );
+  return { object, setOn: (on) => (glass.emissiveIntensity = on ? 3 : 0) };
 }
 
 function framedPicture(width, height, texture) {
   return mesh(
     new THREE.BoxGeometry(width, height, 0.015),
-    new THREE.MeshStandardMaterial({ map: texture, roughness: 0.9 }),
+    new THREE.MeshLambertMaterial({ map: texture }),
     [0, 0, 0.012],
     NO_CAST,
   );

@@ -5,7 +5,17 @@ import { ROOM, WINDOW } from '../config.js';
 
 const MOON_DIRECTION = new THREE.Vector3(0.75, -1.6, 2.6);
 
-export function createLighting() {
+// Only brightness and colour change, never the number of lights: that would make three.js
+// rebuild every shader in the middle of the game.
+const LEVELS = {
+  dark: { ambient: 0.7, fill: 0.45, sky: '#7f9ee8', ground: '#5a3c48' },
+  // The candle lights little by itself; this adds the glow that bounces around the room.
+  candle: { ambient: 1.4, fill: 1.1, sky: '#7f9ee8', ground: '#5a3c48' },
+  power: { ambient: 3, fill: 2.1, sky: '#f2f6ff', ground: '#9a8478' },
+};
+
+/** @param {number} moonShadow size of the shadow picture in pixels */
+export function createLighting(moonShadow) {
   const lighting = new THREE.Group();
   lighting.name = 'lighting';
 
@@ -21,7 +31,7 @@ export function createLighting() {
   moon.target.position.set(0.7, 0, 0);
   moon.position.copy(moon.target.position).addScaledVector(MOON_DIRECTION, -2.6);
   moon.castShadow = true;
-  moon.shadow.mapSize.set(2048, 2048);
+  moon.shadow.mapSize.set(moonShadow, moonShadow);
   Object.assign(moon.shadow.camera, { left: -4.5, right: 6.5, top: 4.5, bottom: -4.5, near: 0.5, far: 16 });
   moon.shadow.bias = -0.0006;
   moon.shadow.normalBias = 0.02;
@@ -32,10 +42,13 @@ export function createLighting() {
 
   return {
     object: lighting,
-    /** The candle lights little by itself; this adds the glow that bounces around the room. */
-    setBright(bright) {
-      ambient.intensity = bright ? 1.4 : 0.7;
-      fill.intensity = bright ? 1.1 : 0.45;
+    /** @param {'dark' | 'candle' | 'power'} name */
+    setLevel(name) {
+      const level = LEVELS[name];
+      ambient.intensity = level.ambient;
+      ambient.color.set(level.sky);
+      ambient.groundColor.set(level.ground);
+      fill.intensity = level.fill;
     },
   };
 }

@@ -37,7 +37,7 @@ export class LockDialog extends Dialog {
 
   open(id, lock) {
     this.id = id;
-    this.length = lock.code.length;
+    this.length = lock.digits;
     this.find('title').textContent = lock.title;
     this.#setCode('');
     this.#setText(lock.hint, false);

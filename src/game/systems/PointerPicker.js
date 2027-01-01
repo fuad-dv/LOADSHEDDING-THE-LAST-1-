@@ -2,6 +2,7 @@
 // An object takes part when its `userData` has `interactive: true` and an `id`.
 import * as THREE from 'three';
 
+const HOVER_MS = 60; // looking for the object under the mouse is slow; 16 times a second is plenty
 const TAP_DISTANCE = 12; // pixels; a press that travels further is a drag, not a tap
 const FADED_OPACITY = 0.5; // OcclusionSystem fades things below this: look through them
 
@@ -31,6 +32,7 @@ export class PointerPicker {
 
     this.enabled = false; // only pick while playing
     this.hovered = null;
+    this.lastHover = 0;
     this.pointer = null; // { x, y, touch } in pixels; null = nothing to follow
     this.press = null; // where the current press began
     this.raycaster = new THREE.Raycaster();
@@ -71,7 +73,9 @@ export class PointerPicker {
 
   /** Call once per frame: the camera can move while the pointer stays still. */
   update() {
-    if (!this.enabled) return;
+    const now = performance.now();
+    if (!this.enabled || now - this.lastHover < HOVER_MS) return;
+    this.lastHover = now;
     if (this.#mouseCaptured && !this.pointer?.touch) this.#hover(this.#pick(this.#centre()));
     else if (this.pointer) this.#hover(this.#pick(this.pointer));
     // After a finger lifts there is no pointer, so the tapped object stays highlighted.

@@ -10,6 +10,25 @@ export const OBJECT_NAMES = {
   'desk-books': 'বইয়ের স্তূপ · Pile of books',
   'wall-shelf': 'দেয়ালের তাক · Wall shelf',
   'hand-fan': 'হাতপাখা · Hand fan',
+  bed: 'খাট · Bed',
+  pillow: 'বালিশ · Pillow',
+  trunk: 'টিনের ট্রাংক · Tin trunk',
+  door: 'দরজা · Door',
+  gamcha: 'গামছা · Gamcha',
+  chair: 'চেয়ার · Chair',
+  'ceiling-fan': 'সিলিং ফ্যান · Ceiling fan',
+  'tube-light': 'টিউবলাইট · Tube light',
+  'cricket-poster': 'ক্রিকেট পোস্টার · Cricket poster',
+  'cricket-bat': 'ক্রিকেট ব্যাট · Cricket bat',
+  football: 'ফুটবল · Football',
+  calendar: 'ক্যালেন্ডার · Calendar',
+  'wall-clock': 'দেয়ালঘড়ি · Wall clock',
+  'water-bottle': 'পানির বোতল · Water bottle',
+  notebook: 'খাতা · Notebook',
+  'tea-cup': 'চায়ের কাপ · Tea cup',
+  radio: 'দাদার রেডিও · Grandpa’s radio',
+  'muri-tin': 'মুড়ির টিন · Muri tin',
+  plant: 'টবের গাছ · Potted plant',
   'desk-drawer': 'টেবিলের ড্রয়ার · Desk drawer',
   backpack: 'ব্যাগ · Backpack',
   window: 'জানালা · Window',
@@ -62,6 +81,7 @@ export const START_PROGRESS = {
     windowOpen: false,
     mosquitoesActive: false,
     coilLit: false,
+    powerBack: false, // set by the ending
   },
   battery: 1, // the phone starts at 1%
 };
@@ -76,9 +96,10 @@ export const OBJECTIVE = {
 // ---- Puzzle 1: drawer -> matchbox -> candle ----
 // A message is { title, detail }: Bangla on top, English below.
 
-const DRAWER_CODE = '407';
-
-/** The exam routine on the wall. The circled exam's room number opens the drawer. */
+/**
+ * The exam routine on the wall. The circled exam has no room of its own: it shows the code
+ * of its `lock`, which the game state picks anew for every round.
+ */
 export const EXAM_ROUTINE = {
   title: 'পরীক্ষার রুটিন',
   columns: ['তারিখ Date', 'বিষয় Subject', 'রুম Room'],
@@ -86,26 +107,28 @@ export const EXAM_ROUTINE = {
     { date: '12', subject: 'বাংলা', english: 'Bangla', room: '204' },
     { date: '14', subject: 'ইংরেজি', english: 'English', room: '315' },
     { date: '17', subject: 'গণিত', english: 'Math', room: '118' },
-    { date: '19', subject: 'পদার্থ', english: 'Physics', room: DRAWER_CODE, circled: true },
+    { date: '19', subject: 'পদার্থ', english: 'Physics', lock: 'desk-drawer', circled: true },
     { date: '21', subject: 'আইসিটি', english: 'ICT', room: '226' },
   ],
   note: 'বাঁচাও! HELP!', // scribbled at the bottom in red
 };
 
-/** Objects that open a large picture when tapped. `description` is for screen readers. */
+/** Objects that open a large picture when tapped. `describe` is for screen readers. */
 export const CLOSE_UPS = {
   'exam-routine': {
     title: 'পরীক্ষার রুটিন · Exam routine',
-    description: EXAM_ROUTINE.rows
-      .map((row) => `${row.english}, date ${row.date}, room ${row.room}${row.circled ? ' (circled in red)' : ''}`)
-      .join('; '),
+    describe: (codes) =>
+      EXAM_ROUTINE.rows
+        .map((row) => `${row.english}, date ${row.date}, room ${row.room ?? codes[row.lock]}${row.circled ? ' (circled in red)' : ''}`)
+        .join('; '),
   },
 };
 
 /** Things with a code lock. The right code sets `flag` and gives the player `gives`. */
 export const LOCKS = {
   'desk-drawer': {
-    code: DRAWER_CODE,
+    digits: 3, // the code itself is random: see gameState.codes
+    notThese: EXAM_ROUTINE.rows.map((row) => row.room), // or two exams would be in the same room
     flag: 'drawerUnlocked',
     gives: ['matchbox', 'pen'],
     title: 'ড্রয়ারের তালা · Drawer lock',
@@ -137,8 +160,11 @@ export const MOVABLES = {
 
 // ---- Puzzle 3: pen -> backpack -> power bank -> phone (the uses are in ITEM_USES) ----
 
-/** While `flag` is set, the battery rises to `to` percent and then stops. */
-export const CHARGING = { flag: 'phoneCharging', to: 35, percentPerSecond: 4 };
+/**
+ * While `flag` is set, the battery rises to `to` percent and then stops. Slow on purpose:
+ * the final battery is the score, so plugging the phone in early pays off.
+ */
+export const CHARGING = { flag: 'phoneCharging', to: 100, percentPerSecond: 0.5 };
 
 // ---- Puzzle 4: screwdriver -> window, and Puzzle 5: matchbox -> mosquito coil ----
 
@@ -279,8 +305,15 @@ export const WRONG_ITEM = {
   },
 };
 
+/** Objects that are only there for fun. Anything else nearby gets the E key first. */
+export const EXTRAS = [
+  'bed', 'pillow', 'trunk', 'door', 'gamcha', 'chair', 'cricket-poster', 'cricket-bat', 'football', 'calendar',
+  'wall-clock', 'water-bottle', 'notebook', 'tea-cup', 'radio', 'muri-tin', 'plant', 'hand-fan',
+];
+
 /**
  * Tapping an object with empty hands. Once `flag` is set, `after` replaces `before`.
+ * Either can be a list: then the messages take turns.
  * @type {Record<string, { before: object, flag?: string, after?: object }>}
  */
 export const LOOK_MESSAGES = {
@@ -315,7 +348,126 @@ export const LOOK_MESSAGES = {
     flag: 'candleLit',
     after: { title: 'ক্লাস টু-এর ট্রফি, এখন টুলবক্স', detail: 'My class two trophy. Abbu keeps tools in it now.' },
   },
-  'hand-fan': { before: { title: 'হাতপাখা: চার্জ লাগে না', detail: 'Hand fan: 100% battery since forever.' } },
+  'hand-fan': {
+    before: [
+      { title: 'হাতপাখা: চার্জ লাগে না', detail: 'Hand fan: 100% battery since forever.' },
+      { title: 'দুই মিনিট বাতাস, দশ মিনিট হাতব্যথা', detail: 'Two minutes of wind, ten minutes of arm pain.' },
+    ],
+  },
+  bed: {
+    before: [
+      { title: 'এই গরমে ঘুম? স্বপ্নেও না', detail: 'Sleep in this heat? Not even in a dream.' },
+      { title: 'আম্মু: সারাদিন খালি শোয়া!', detail: 'Ammu: “Lying down all day long!”' },
+    ],
+  },
+  pillow: {
+    before: [
+      { title: 'বালিশের দুই পাশই গরম', detail: 'Both sides of the pillow are the warm side.' },
+      { title: 'বালিশের নিচে বই রাখলে পড়া ঢোকে না', detail: 'A book under the pillow does not enter the brain. Tested.' },
+    ],
+  },
+  trunk: {
+    before: [
+      { title: 'ভিতরে শীতের লেপ। এখন? না ধন্যবাদ', detail: 'Winter quilts inside. Right now? No thank you.' },
+      { title: 'ন্যাপথলিনের গন্ধে মশাও পালায়', detail: 'Smells of mothballs. Shame it does not stop mosquitoes.' },
+    ],
+  },
+  door: {
+    before: [
+      { title: 'বাইরে আম্মু। ভিতরে নিরাপদ', detail: 'Ammu is out there. In here it is safe.' },
+      { title: 'দরজা খুললে বলবে: পড়া বাদ কেন?', detail: 'Open it and you will hear: “Why are you not studying?”' },
+    ],
+  },
+  gamcha: {
+    before: [
+      { title: 'গামছা: তোয়ালে, পাগড়ি, ফ্যান, সব', detail: 'Gamcha: towel, turban, fan. One app for everything.' },
+      { title: 'ঘামে ভেজা, রোদে শুকাবে কাল', detail: 'Soaked already. It will dry tomorrow, inshallah.' },
+    ],
+  },
+  chair: {
+    before: [
+      { title: 'প্লাস্টিকের চেয়ার: বিয়েবাড়ির স্মৃতি', detail: 'A plastic chair. Last seen at a wedding.' },
+      { title: 'এইটা চেয়ার না, কাপড়ের আলনা', detail: 'Not really a chair. It is where clothes live.' },
+    ],
+  },
+  'ceiling-fan': {
+    before: [
+      { title: 'ফ্যান আছে, ঘোরার ইচ্ছা নাই', detail: 'We have a fan. It has no motivation.' },
+      { title: 'তাকায় থাকলে ঘুরবে না ভাই', detail: 'Staring will not make it spin, bhai.' },
+    ],
+  },
+  'tube-light': {
+    before: [
+      { title: 'টিউবলাইট, আমার মতোই দেরিতে জ্বলে', detail: 'A tube light: slow to switch on, like me.' },
+      { title: 'বিল আসে সময়মতো, কারেন্ট আসে না', detail: 'The bill is always on time. The current is not.' },
+    ],
+  },
+  'cricket-poster': {
+    before: [
+      { title: 'আজকে জিতবোই! (প্রতিবারের মতো)', detail: 'Today we win for sure! (As we say every time.)' },
+      { title: 'শেষ ওভারে কারেন্ট যায়, নিয়ম', detail: 'The current always goes in the last over. It is the law.' },
+    ],
+  },
+  'cricket-bat': {
+    before: [
+      { title: 'ব্যাট যার, ব্যাটিং আগে তার', detail: 'My bat, so I bat first. Gully cricket rule number one.' },
+      { title: 'পাশের বাসার কাচ এখনো বাকি', detail: 'Still owe the neighbour for one window.' },
+    ],
+  },
+  football: {
+    before: [
+      { title: 'ব্রাজিল না আর্জেন্টিনা? সাবধানে বলো', detail: 'Brazil or Argentina? Choose carefully, friendships are at stake.' },
+      { title: 'ঘরে খেললে আম্মুর লাল কার্ড', detail: 'Playing indoors is a straight red card from Ammu.' },
+    ],
+  },
+  calendar: {
+    before: [
+      { title: 'ছুটি গুনি, পরীক্ষা গুনি না', detail: 'I count the holidays, not the exams.' },
+      { title: 'লাল দাগ মানে বিপদ, ছুটি না', detail: 'Red marks: this month they mean danger, not holidays.' },
+    ],
+  },
+  'wall-clock': {
+    before: [
+      { title: 'ঘড়ি বন্ধ। সময় খারাপ বলে', detail: 'The clock stopped. Even time has load-shedding.' },
+      { title: 'দিনে দুইবার ঠিক সময় দেয়', detail: 'Right twice a day. Better than the power schedule.' },
+    ],
+  },
+  'water-bottle': {
+    before: [
+      { title: 'পানি এত গরম, চা বানানো যায়', detail: 'The water is so warm, just add tea leaves.' },
+      { title: 'ফ্রিজের ঠান্ডা পানি... আহ, স্বপ্ন', detail: 'Cold water from the fridge... what a dream.' },
+    ],
+  },
+  notebook: {
+    before: [
+      { title: 'প্রথম পাতা সুন্দর, বাকিটা ইতিহাস', detail: 'Page one: beautiful handwriting. The rest: history.' },
+      { title: 'শেষ পাতায় শুধু কাটাকুটি খেলা', detail: 'The last page is full of noughts and crosses.' },
+    ],
+  },
+  'tea-cup': {
+    before: [
+      { title: 'চা ঠান্ডা, আমি গরম। উল্টা হওয়ার কথা', detail: 'The tea is cold and I am hot. It should be the other way.' },
+      { title: 'চা ছাড়া পড়া হয় না। চা দিয়েও না', detail: 'I cannot study without tea. Or with tea.' },
+    ],
+  },
+  radio: {
+    before: [
+      { title: 'দাদার রেডিও: খবর শুনতে থাপ্পড় লাগে', detail: 'Grandpa’s radio. One slap for news, two for songs.' },
+      { title: 'ব্যাটারি শেষ, ১৯৯৮ থেকে', detail: 'The batteries have been dead since 1998.' },
+    ],
+  },
+  'muri-tin': {
+    before: [
+      { title: 'মুড়ি আছে! চানাচুর কে খাইছে?', detail: 'There is muri! But who ate all the chanachur?' },
+      { title: 'মুড়ি নরম। তবু বিপদের বন্ধু', detail: 'The muri has gone soft. Still a friend in need.' },
+    ],
+  },
+  plant: {
+    before: [
+      { title: 'গাছটা আমার চেয়ে বেশি পানি পায়', detail: 'Ammu waters this plant more than she waters me.' },
+      { title: 'গাছ অক্সিজেন দেয়, বাতাস দেয় না', detail: 'It gives oxygen. It does not do wind.' },
+    ],
+  },
   'mosquito-coil': {
     before: { title: 'মশার কয়েল, আগুন ছাড়া ডিজাইন', detail: 'A mosquito coil. Without fire it is just a nice spiral.' },
     flag: 'coilLit',

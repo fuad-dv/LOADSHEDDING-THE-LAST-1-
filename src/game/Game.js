@@ -1,9 +1,10 @@
 // Owns the renderer, the main loop and the game state, and connects the modules.
 import * as THREE from 'three';
-import { MAX_DELTA, MAX_PIXEL_RATIO } from './config.js';
+import { MAX_DELTA, MIN_FRAME_MS, QUALITY, SHADOW_MS } from './config.js';
 import { Bedroom } from './world/Bedroom.js';
 import { Mosquitoes } from './world/Mosquitoes.js';
 import { Player } from './entities/Player.js';
+import { AdaptiveResolution } from './systems/AdaptiveResolution.js';
 import { CollisionSystem } from './systems/CollisionSystem.js';
 import { InputSystem } from './systems/InputSystem.js';
 import { InteractionSystem } from './systems/InteractionSystem.js';
@@ -15,12 +16,16 @@ import { PauseMenu } from '../ui/PauseMenu.js';
 import { HUD } from '../ui/HUD.js';
 import { LockDialog } from '../ui/LockDialog.js';
 import { CloseUpDialog } from '../ui/CloseUpDialog.js';
-import { CLOSE_UPS, LOCKS, OBJECT_NAMES } from '../data/puzzles.js';
-import { gameState, onBatteryChange, onFlagChange, onItemsChange, resetGameState } from '../systems/gameState.js';
+import { ResultScreen } from '../ui/ResultScreen.js';
+import { isTouch } from '../ui/touchMode.js';
+import { PUZZLE_FLAGS } from '../data/ending.js';
+import { CLOSE_UPS, EXTRAS, LOCKS, OBJECT_NAMES } from '../data/puzzles.js';
+import { gameState, getFlag, onBatteryChange, onFlagChange, onItemsChange, resetGameState, selectItem, setFlag } from '../systems/gameState.js';
 import { PuzzleSystem } from '../systems/puzzleSystem.js';
+import { EndingSequence } from '../systems/endingSequence.js';
 import { Sound } from '../systems/sound.js';
 
-export const State = Object.freeze({ MENU: 'menu', PLAYING: 'playing', PAUSED: 'paused', DIALOG: 'dialog' });
+export const State = Object.freeze({ MENU: 'menu', PLAYING: 'playing', PAUSED: 'paused', DIALOG: 'dialog', RESULT: 'result' });
 
 export class Game {
   constructor({ canvas, uiRoot }) {
@@ -38,13 +43,21 @@ export class Game {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.shadowMap.autoUpdate = false; // see #updateShadows
+    this.shadowsUntil = 2;
+    this.lastShadow = 0;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.15;
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color('#0a1226');
 
-    this.bedroom = new Bedroom();
+    const quality = isTouch() ? QUALITY.phone : QUALITY.computer;
+    this.resolution = new AdaptiveResolution(
+      { start: Math.min(window.devicePixelRatio, quality.pixelRatio), min: quality.minPixelRatio },
+      () => this.#resize(),
+    );
+    this.bedroom = new Bedroom(quality);
     this.player = new Player();
     this.mosquitoes = new Mosquitoes();
     this.sound = new Sound();
@@ -59,7 +72,7 @@ export class Game {
     });
 
     this.menu = new MainMenu(uiRoot, { onStart: () => this.play() });
-    this.hud = new HUD(uiRoot, { onPause: () => this.pause(), onSelectItem: (id) => this.puzzles.tapHeldItem(id), onStick: (x, y) => this.input.setStick(x, y) });
+    this.hud = new HUD(uiRoot, { onPause: () => this.pause(), onSelectItem: (id) => !this.ending.running && this.puzzles.tapHeldItem(id), onStick: (x, y) => this.input.setStick(x, y) });
     this.pauseMenu = new PauseMenu(uiRoot, {
       onResume: () => this.resume(),
       onRestart: () => this.play(),
@@ -75,9 +88,18 @@ export class Game {
     this.puzzles = new PuzzleSystem({
       showMessage: (message) => this.hud.showMessage(message),
       openLock: (id) => this.#openDialog(this.lockDialog, id, LOCKS[id]),
-      openCloseUp: (id) => this.#openDialog(this.closeUpDialog, CLOSE_UPS[id], this.bedroom.pictures[id]),
+      openCloseUp: (id) => {
+        const { title, describe } = CLOSE_UPS[id];
+        this.#openDialog(this.closeUpDialog, { title, description: describe(gameState.codes) }, this.bedroom.pictures[id]);
+      },
       isMessageVisible: () => this.hud.isMessageVisible,
       playSound: (name) => this.sound.play(name),
+    });
+
+    this.resultScreen = new ResultScreen(uiRoot, { onPlayAgain: () => this.play() });
+    this.ending = new EndingSequence({
+      onStart: () => this.#startEnding(),
+      onStep: (step) => this.#playEndingStep(step),
     });
 
     this.interaction = new InteractionSystem((item) => this.hud.setPrompt(item));
@@ -109,7 +131,10 @@ export class Game {
 
   /** Starts a fresh round from the main menu or from "Restart". */
   play() {
+    this.resultScreen.hide();
+    this.ending.reset();
     resetGameState();
+    this.bedroom.showCodes(gameState.codes);
     this.player.reset();
     this.view.snapBehind(this.player);
     this.bedroom.reset();
@@ -142,6 +167,7 @@ export class Game {
 
   quitToMenu() {
     this.state = State.MENU;
+    this.ending.reset();
     this.input.setEnabled(false);
     this.picker.setEnabled(false);
     this.interaction.clear();
@@ -167,6 +193,7 @@ export class Game {
     this.pauseMenu.dispose();
     this.lockDialog.dispose();
     this.closeUpDialog.dispose();
+    this.resultScreen.dispose();
     this.hud.dispose();
     this.player.dispose();
     this.mosquitoes.dispose();
@@ -181,7 +208,7 @@ export class Game {
     this.pauseMenu.hide();
     this.hud.setPaused(false);
     this.input.setEnabled(true);
-    this.picker.setEnabled(true);
+    this.picker.setEnabled(!this.ending.running);
     this.hud.setMouseCaptured(this.input.mouseCaptured);
     this.input.captureMouse();
     this.#runLoop(true);
@@ -189,6 +216,7 @@ export class Game {
 
   #showProgress() {
     const { flags } = gameState;
+    this.shadowsUntil = this.elapsed + 2.5; // something is about to move
     this.bedroom.showProgress(flags);
     this.mosquitoes.setActive(flags.mosquitoesActive && !flags.coilLit);
     this.hud.showProgress(gameState);
@@ -210,6 +238,36 @@ export class Game {
     this.dialog.hide();
     this.dialog = null;
     this.#enterPlaying();
+  }
+
+  /** The player can still walk and look around, but the puzzles are over. */
+  #startEnding() {
+    this.picker.setEnabled(false);
+    this.interaction.clear();
+    selectItem(null);
+  }
+
+  #playEndingStep(step) {
+    if (step.action === 'bubble') this.hud.showBubble(step);
+    if (step.action === 'message') this.hud.showMessage(step);
+    if (step.action === 'power') {
+      this.hud.hideBubble();
+      this.sound.play('switch');
+      setFlag('powerBack'); // light, fan and the label at the top follow the flag
+    }
+    if (step.action === 'result') this.#showResult();
+  }
+
+  #showResult() {
+    this.state = State.RESULT;
+    this.input.setEnabled(false);
+    this.input.releaseMouse();
+    this.hud.hide();
+    this.resultScreen.open({
+      battery: gameState.battery,
+      done: PUZZLE_FLAGS.filter(getFlag).length,
+      total: PUZZLE_FLAGS.length,
+    });
   }
 
   /** Tapping an object and pressing E next to it both end up here. */
@@ -245,6 +303,9 @@ export class Game {
     ];
     for (const [id, position, radius] of reachable) {
       this.interaction.add({ id, name: OBJECT_NAMES[id], position, radius, onInteract: () => this.#use(id), isActive: () => this.puzzles.isUseful(id) });
+    }
+    for (const id of EXTRAS) {
+      this.interaction.add({ id, name: OBJECT_NAMES[id], position: this.bedroom.positions[id], radius: 1, onInteract: () => this.#use(id), extra: true });
     }
   }
 
@@ -286,10 +347,13 @@ export class Game {
 
   #runLoop(running) {
     this.lastFrame = performance.now();
+    this.resolution.restart();
     this.renderer.setAnimationLoop(running ? (now) => this.#frame(now) : null);
   }
 
   #frame(now) {
+    if (now - this.lastFrame < MIN_FRAME_MS) return;
+    this.resolution.update((now - this.lastFrame) / 1000);
     const delta = Math.min(Math.max((now - this.lastFrame) / 1000, 0), MAX_DELTA);
     this.lastFrame = now;
     this.elapsed += delta;
@@ -307,10 +371,22 @@ export class Game {
 
     if (playing) {
       this.puzzles.update(delta);
+      this.ending.update(delta);
+    }
+    if (playing && !this.ending.running) {
       this.interaction.update(this.player.position);
       this.picker.update();
     }
+    this.#updateShadows(now);
     this.#render();
+  }
+
+  // Redrawing shadows was two thirds of all draw calls, and mostly nothing had moved.
+  #updateShadows(now) {
+    if (this.player.velocity.lengthSq() > 0.0001) this.shadowsUntil = Math.max(this.shadowsUntil, this.elapsed + 0.2);
+    if (this.elapsed > this.shadowsUntil || now - this.lastShadow < SHADOW_MS) return;
+    this.lastShadow = now;
+    this.renderer.shadowMap.needsUpdate = true; // three.js resets this after one frame
   }
 
   #render() {
@@ -330,7 +406,7 @@ export class Game {
   #resize() {
     const width = Math.max(window.innerWidth, 1);
     const height = Math.max(window.innerHeight, 1);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
+    this.renderer.setPixelRatio(this.resolution.ratio);
     this.renderer.setSize(width, height);
     this.view.resize(width, height);
     if (this.state === State.PAUSED) this.#render(); // the loop is stopped, so redraw once

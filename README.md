@@ -50,13 +50,17 @@ On a touch screen: left stick to walk, drag to look around, tap to use things.
 | `src/game/systems/ThirdPersonCamera.js` | Over-the-shoulder camera: mouse look, follow, wall collision |
 | `src/game/systems/OcclusionSystem.js` | Fades walls and furniture that hide the player |
 | `src/game/utils/` | Mesh-building helpers and GPU clean-up |
+| `src/game/utils/bake.js` | Merges the parts of a model into one mesh, for speed |
+| `src/game/systems/AdaptiveResolution.js` | Lowers the resolution when the frame rate stays low |
 | `src/systems/gameState.js` | Progress: flags, battery, collected and selected items |
 | `src/systems/inventory.js` | Rules for picking up and selecting items |
 | `src/systems/puzzleSystem.js` | Rules for locks, using items and looking at objects |
 | `src/systems/sound.js` | Breeze and mosquito buzz, made in code |
 | `src/game/world/Mosquitoes.js` | Mosquitoes around the player |
+| `src/systems/endingSequence.js` | Plays the ending once every puzzle is done |
+| `src/data/ending.js` | Ending text, score titles and timings |
 | `src/data/puzzles.js` | All puzzle data: names, items, codes, clues, messages |
-| `src/ui/` | `MainMenu`, `PauseMenu`, `HUD`, `InventoryBar`, `LockDialog`, `CloseUpDialog`, `Joystick`, touch detection, and a small DOM helper |
+| `src/ui/` | `MainMenu`, `PauseMenu`, `HUD`, `InventoryBar`, `LockDialog`, `CloseUpDialog`, `ResultScreen`, sharing, `Joystick`, touch detection, and a small DOM helper |
 
 ## Add an interactable object
 

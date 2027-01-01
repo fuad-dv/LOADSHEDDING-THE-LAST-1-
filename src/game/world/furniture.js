@@ -6,7 +6,7 @@ import { gamchaTexture, kanthaTexture } from './textures.js';
 export function createBed() {
   const wood = material('#6b3f28');
   const sheet = material('#e8e0cc');
-  const cover = new THREE.MeshStandardMaterial({ map: kanthaTexture(), roughness: 0.95 });
+  const cover = new THREE.MeshLambertMaterial({ map: kanthaTexture() });
   const pillow = material('#f5c451');
   const bed = group();
 
@@ -19,11 +19,15 @@ export function createBed() {
 
   const cushion = box([0.74, 0.14, 0.4], pillow, [0, 0.6, -0.72]);
   cushion.rotation.x = 0.16;
-  bed.add(cushion);
+  const pillowObject = group(cushion);
 
   // Tin trunk stored underneath.
-  bed.add(box([0.62, 0.2, 0.5], material('#2b6f8f', { metalness: 0.4 }), [0.2, 0.11, 0.35], { cast: false }));
-  return bed;
+  const trunk = group(
+    box([0.62, 0.2, 0.5], material('#2b6f8f'), [0.2, 0.11, 0.35], { cast: false }),
+    box([0.05, 0.06, 0.02], material('#f0b429'), [0.2, 0.15, 0.605], { cast: false }),
+  );
+  bed.add(pillowObject, trunk);
+  return { object: bed, pillow: pillowObject, trunk };
 }
 
 export function createStudyTable() {
@@ -45,7 +49,7 @@ export function createDeskDrawer() {
     box([0.46, 0.01, 0.3], inside, [0, -0.06, -0.15], { cast: false }),
     box([0.01, 0.1, 0.3], inside, [-0.225, -0.01, -0.15], { cast: false }),
     box([0.01, 0.1, 0.3], inside, [0.225, -0.01, -0.15], { cast: false }),
-    box([0.15, 0.07, 0.025], material('#f0b429', { metalness: 0.5, roughness: 0.4 }), [0, 0, 0.04], { cast: false }),
+    box([0.15, 0.07, 0.025], material('#f0b429'), [0, 0, 0.04], { cast: false }),
   );
   const dial = material('#23283a');
   for (const x of [-0.045, 0, 0.045]) object.add(box([0.034, 0.048, 0.012], dial, [x, 0, 0.052], { cast: false }));
@@ -98,7 +102,7 @@ export function createStool(color) {
 }
 
 export function createCeilingFan() {
-  const metal = material('#d9dfe2', { metalness: 0.25, roughness: 0.5 });
+  const metal = material('#d9dfe2');
   const blade = material('#b98a5a');
   const fan = group();
   fan.add(cylinder(0.025, 0.025, 0.42, 6, metal, [0, 0.27, 0]));
@@ -113,7 +117,25 @@ export function createCeilingFan() {
     arm.rotation.y = 0.35 + (i * Math.PI * 2) / 3;
     fan.add(arm);
   }
-  return fan;
+
+  const FULL_SPEED = 9; // radians per second
+  let on = false;
+  let speed = 0;
+  let lastTime = 0;
+  return {
+    object: fan,
+    /** `instantly` skips slowing down, for a new round. */
+    setOn(value, instantly = false) {
+      on = value;
+      if (instantly) speed = on ? FULL_SPEED : 0;
+    },
+    update(time) {
+      const delta = time - lastTime;
+      lastTime = time;
+      speed += ((on ? FULL_SPEED : 0) - speed) * (1 - Math.exp(-0.8 * delta)); // heavy, so slow to start
+      fan.rotation.y += speed * delta;
+    },
+  };
 }
 
 export function createWallShelf() {
@@ -130,7 +152,7 @@ export function createWallShelf() {
     x += width + 0.006;
   }
 
-  const trophy = material('#f0b429', { metalness: 0.6, roughness: 0.35 });
+  const trophy = material('#f0b429');
   shelf.add(cylinder(0.05, 0.06, 0.05, 8, material('#33231f'), [0.36, 0.047, 0.12]));
   shelf.add(cylinder(0.02, 0.02, 0.08, 6, trophy, [0.36, 0.11, 0.12]));
   shelf.add(cylinder(0.075, 0.03, 0.12, 8, trophy, [0.36, 0.2, 0.12]));
@@ -138,7 +160,7 @@ export function createWallShelf() {
 }
 
 export function createWallHook() {
-  const cloth = new THREE.MeshStandardMaterial({ map: gamchaTexture(), roughness: 1 });
+  const cloth = new THREE.MeshLambertMaterial({ map: gamchaTexture() });
   const wood = material('#4b2d20');
   const result = group(box([0.6, 0.07, 0.03], wood, [0, 0, 0.015]));
   for (const x of [-0.2, 0.02, 0.22]) result.add(box([0.02, 0.05, 0.08], wood, [x, 0, 0.05]));

@@ -26,6 +26,7 @@ export class PuzzleSystem {
 
   reset() {
     this.wrongCodes = 0;
+    this.looks = {}; // object id -> how often the player looked at it
     this.delays = DELAYED.map((rule) => ({ rule, seconds: 0, done: false }));
     this.reminders = REMINDERS.map((rule) => ({ rule, seconds: 0, shown: 0 }));
   }
@@ -58,7 +59,9 @@ export class PuzzleSystem {
     }
     const look = LOOK_MESSAGES[id];
     if (!look) return false;
-    this.showMessage(look.flag && getFlag(look.flag) ? look.after : look.before);
+    const messages = [look.flag && getFlag(look.flag) ? look.after : look.before].flat();
+    this.looks[id] = (this.looks[id] ?? -1) + 1;
+    this.showMessage(messages[this.looks[id] % messages.length]);
     return true;
   }
 
@@ -93,7 +96,7 @@ export class PuzzleSystem {
   /** Returns null when the code is right, otherwise the message to show on the keypad. */
   tryCode(id, code) {
     const lock = LOCKS[id];
-    if (code !== lock.code) return lock.wrong[this.wrongCodes++ % lock.wrong.length];
+    if (code !== gameState.codes[id]) return lock.wrong[this.wrongCodes++ % lock.wrong.length];
     setFlag(lock.flag);
     lock.gives.forEach(collectItem);
     this.showMessage(lock.opened);

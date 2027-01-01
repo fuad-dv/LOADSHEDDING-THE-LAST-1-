@@ -1,6 +1,7 @@
 // The student: glasses, white vest, checked lungi. Handles its own movement and animation.
 import * as THREE from 'three';
 import { PLAYER } from '../config.js';
+import { bake, keepSeparate } from '../utils/bake.js';
 import { box, cylinder, group, material, mesh } from '../utils/build.js';
 import { disposeObject } from '../utils/dispose.js';
 import { lungiTexture } from '../world/textures.js';
@@ -83,7 +84,7 @@ export class Player {
     const vest = material('#f6f2e6');
     const hair = material('#2a2530');
     const sandal = material('#7a3b2a');
-    const lungiCloth = new THREE.MeshStandardMaterial({ map: lungiTexture(), roughness: 0.95 });
+    const lungiCloth = new THREE.MeshLambertMaterial({ map: lungiTexture() });
 
     this.legs = [-0.09, 0.09].map((x) => {
       const leg = group(
@@ -118,10 +119,13 @@ export class Player {
 
     this.upper = group(torso, knot, neck, ...this.arms, this.head);
     this.object.add(...this.legs, this.lungi, this.upper);
+    // These move on their own; the small parts within each of them are merged.
+    for (const part of [...this.legs, ...this.arms, this.lungi, this.upper, this.head]) keepSeparate(part);
+    bake(this.object);
   }
 
   #buildHead(skin, hair) {
-    const dark = material('#17151c', { roughness: 0.4 });
+    const dark = material('#17151c');
     const head = group(mesh(new THREE.IcosahedronGeometry(0.195, 2), skin));
 
     const cap = mesh(new THREE.SphereGeometry(0.212, 10, 7, 0, Math.PI * 2, 0, Math.PI * 0.52), hair, [0, 0.03, -0.022]);

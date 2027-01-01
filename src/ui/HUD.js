@@ -1,10 +1,12 @@
 // In-game overlay: objective, status, interaction prompt and short messages.
+import { POWER_STATUS } from '../data/ending.js';
 import { CHARGING, OBJECTIVE } from '../data/puzzles.js';
 import { element } from './dom.js';
 import { InventoryBar } from './InventoryBar.js';
 import { Joystick } from './Joystick.js';
 
-const MESSAGE_SECONDS = 4;
+// How long a message stays: long enough to read it, and not longer.
+const MESSAGE_SECONDS = { base: 1, perLetter: 0.02, min: 1.6, max: 2.8 };
 
 export class HUD {
   constructor(root, { onPause, onSelectItem, onStick }) {
@@ -19,14 +21,18 @@ export class HUD {
             <span class="battery__icon" aria-hidden="true"></span>
             <span class="visually-hidden">Phone battery</span><span data-battery-level></span>
           </span>
-          <span class="status"><span lang="bn">কারেন্ট নাই</span> Power cut</span>
+          <span class="status" data-status><span lang="bn" data-status-bn></span><span data-status-en></span></span>
           <button type="button" class="pause-button" aria-label="বিরতি / Pause" title="Pause (Esc)"><span class="pause-button__icon" aria-hidden="true"></span><span class="pause-button__key" aria-hidden="true">Esc</span></button>
         </div>
         <p class="look-hint" data-look-hint hidden><span lang="bn">ক্লিক করে মাউস দিয়ে চারপাশ দেখো</span> Click to look around with the mouse</p>
         <span class="aim-dot" data-aim-dot aria-hidden="true" hidden></span>
         <div class="prompt" data-prompt hidden>
-          <span class="prompt__name" data-prompt-name></span>
-          <span class="prompt__action"><kbd>E</kbd> - Interact</span>
+          <kbd class="prompt__action">E</kbd><span data-prompt-name></span>
+        </div>
+        <div class="bubble" data-bubble role="status" hidden>
+          <span class="bubble__speaker" data-bubble-speaker></span>
+          <strong lang="bn" data-bubble-bn></strong>
+          <span data-bubble-en></span>
         </div>
         <div class="message" data-message role="status">
           <strong data-message-title></strong>
@@ -38,6 +44,13 @@ export class HUD {
     this.objective = find('objective');
     this.objectiveBn = find('objective-bn');
     this.objectiveEn = find('objective-en');
+    this.status = find('status');
+    this.statusBn = find('status-bn');
+    this.statusEn = find('status-en');
+    this.bubble = find('bubble');
+    this.bubbleSpeaker = find('bubble-speaker');
+    this.bubbleBn = find('bubble-bn');
+    this.bubbleEn = find('bubble-en');
     this.battery = find('battery');
     this.batteryLevel = find('battery-level');
     this.prompt = find('prompt');
@@ -67,6 +80,20 @@ export class HUD {
 
   reset() {
     this.#hideMessage();
+    this.hideBubble();
+  }
+
+  /** Someone speaks from outside the room. Stays until hideBubble(). */
+  showBubble({ speaker, title, detail }) {
+    this.#hideMessage();
+    this.bubbleSpeaker.textContent = speaker;
+    this.bubbleBn.textContent = title;
+    this.bubbleEn.textContent = detail;
+    this.bubble.hidden = false;
+  }
+
+  hideBubble() {
+    this.bubble.hidden = true;
   }
 
   /** Shows the objective, and the phone's battery once the player has the phone. */
@@ -76,12 +103,18 @@ export class HUD {
     this.objective.classList.toggle('is-done', done);
     this.objectiveBn.textContent = title;
     this.objectiveEn.textContent = detail;
+    const status = flags.powerBack ? POWER_STATUS.on : POWER_STATUS.off;
+    this.status.classList.toggle('is-on', flags.powerBack);
+    this.statusBn.textContent = status.title;
+    this.statusEn.textContent = status.detail;
     this.battery.hidden = !flags.phoneFound;
     this.battery.classList.toggle('is-charging', flags[CHARGING.flag]);
   }
 
   showBattery(percent) {
-    this.batteryLevel.textContent = `${Math.floor(percent)}%`;
+    const text = `${Math.floor(percent)}%`;
+    if (text === this.batteryLevel.textContent) return; // called every frame while charging
+    this.batteryLevel.textContent = text;
     this.battery.style.setProperty('--level', `${Math.max(percent, 15)}%`); // 1% would be invisible
   }
 
@@ -108,7 +141,7 @@ export class HUD {
   movePrompt(x, y) {
     const left = Math.min(0.88, Math.max(0.12, x)) * window.innerWidth;
     const top = Math.min(window.innerHeight - 150, Math.max(150, y * window.innerHeight));
-    this.prompt.style.transform = `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px) translate(-50%, calc(-100% - 22px))`;
+    this.prompt.style.transform = `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px) translate(-50%, calc(-100% - 12px))`;
   }
 
   get isMessageVisible() {
@@ -121,7 +154,9 @@ export class HUD {
     this.messageDetail.textContent = detail;
     this.message.classList.toggle('is-danger', kind === 'danger');
     this.message.classList.add('is-visible');
-    this.messageTimer = setTimeout(() => this.#hideMessage(), MESSAGE_SECONDS * 1000);
+    const { base, perLetter, min, max } = MESSAGE_SECONDS;
+    const seconds = Math.min(max, Math.max(min, base + (title.length + detail.length) * perLetter));
+    this.messageTimer = setTimeout(() => this.#hideMessage(), seconds * 1000);
   }
 
   dispose() {

@@ -38,4 +38,11 @@ export const CAMERA = {
 };
 
 export const MAX_DELTA = 0.05; // clamp long frames so nobody tunnels through a wall
-export const MAX_PIXEL_RATIO = 1.75;
+
+/** Graphics settings. Phones get fewer pixels and no moving candle shadows. */
+export const QUALITY = {
+  phone: { pixelRatio: 1.5, minPixelRatio: 0.9, moonShadow: 1024, candleShadow: false },
+  computer: { pixelRatio: 1.75, minPixelRatio: 0.75, moonShadow: 2048, candleShadow: true },
+};
+export const MIN_FRAME_MS = 10; // 120 Hz screens draw every second frame: 60 is smooth and cooler
+export const SHADOW_MS = 33; // shadows are redrawn at most 30 times a second

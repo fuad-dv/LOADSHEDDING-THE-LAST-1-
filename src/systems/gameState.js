@@ -1,13 +1,14 @@
 // The single source of truth for progress: flags, phone battery and collected items.
 // Change it only through the functions below, so that listeners hear about it.
 // (Not to be confused with `State` in Game.js, which is menu / playing / paused.)
-import { START_PROGRESS } from '../data/puzzles.js';
+import { LOCKS, START_PROGRESS } from '../data/puzzles.js';
 
 const listeners = new Set();
 const itemListeners = new Set();
 const batteryListeners = new Set();
 
 export const gameState = {
+  codes: newCodes(), // lock id -> code, different in every round
   flags: { ...START_PROGRESS.flags },
   battery: START_PROGRESS.battery, // percent, 0 to 100
   items: [], // ids of collected items, in the order they were picked up
@@ -80,11 +81,25 @@ export function hasItem(id) {
 
 /** Back to the start of a round. Listeners stay, and hear about whatever goes back. */
 export function resetGameState() {
+  gameState.codes = newCodes();
   setBattery(START_PROGRESS.battery);
   gameState.items.length = 0;
   gameState.selectedItem = null;
   notifyItems();
   for (const [name, value] of Object.entries(START_PROGRESS.flags)) setFlag(name, value);
+}
+
+function newCodes() {
+  return Object.fromEntries(Object.entries(LOCKS).map(([id, lock]) => [id, randomCode(lock)]));
+}
+
+// Never starts with 0, so that it also looks like a room number.
+function randomCode({ digits, notThese }) {
+  const smallest = 10 ** (digits - 1);
+  let code;
+  do code = String(smallest + Math.floor(Math.random() * smallest * 9));
+  while (notThese.includes(code));
+  return code;
 }
 
 function notifyItems() {

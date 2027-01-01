@@ -16,7 +16,9 @@ export class Sound {
   }
 
   play(name) {
-    if (this.context && name === 'breeze') this.#breeze();
+    if (!this.context) return;
+    if (name === 'breeze') this.#breeze();
+    if (name === 'switch') this.#switch();
   }
 
   /** @param {number} volume 0 to 1 */
@@ -47,6 +49,24 @@ export class Sound {
       tone.connect(this.buzz);
       tone.start();
       wobble.start();
+    }
+  }
+
+  // A wall switch: two very short knocks, "cli-ck".
+  #switch() {
+    const { context } = this;
+    for (const [delay, frequency] of [[0, 1900], [0.045, 1100]]) {
+      const start = context.currentTime + delay;
+      const knock = context.createOscillator();
+      knock.type = 'square';
+      knock.frequency.setValueAtTime(frequency, start);
+      knock.frequency.exponentialRampToValueAtTime(120, start + 0.03);
+      const volume = context.createGain();
+      volume.gain.setValueAtTime(0.22, start);
+      volume.gain.exponentialRampToValueAtTime(0.001, start + 0.04);
+      knock.connect(volume).connect(context.destination);
+      knock.start(start);
+      knock.stop(start + 0.05);
     }
   }
 

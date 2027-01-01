@@ -7,6 +7,7 @@
  * @property {import('three').Vector3} position
  * @property {number} radius reach in metres, measured along the floor
  * @property {() => void} onInteract
+ * @property {boolean} [extra] only a joke: used when no puzzle object is in reach
  * @property {() => boolean} [isActive] skipped while this returns false
  */
 export class InteractionSystem {
@@ -23,9 +24,14 @@ export class InteractionSystem {
   }
 
   update(playerPosition) {
+    this.#focus(this.#closest(playerPosition, false) ?? this.#closest(playerPosition, true));
+  }
+
+  #closest(playerPosition, extra) {
     let closest = null;
     let closestDistance = Infinity;
     for (const item of this.items) {
+      if (Boolean(item.extra) !== extra) continue;
       if (item.isActive && !item.isActive()) continue;
       const distance = Math.hypot(item.position.x - playerPosition.x, item.position.z - playerPosition.z);
       if (distance <= item.radius && distance < closestDistance) {
@@ -33,7 +39,7 @@ export class InteractionSystem {
         closestDistance = distance;
       }
     }
-    this.#focus(closest);
+    return closest;
   }
 
   interact() {

@@ -1,8 +1,12 @@
 // Small helpers that keep the prop-building code readable.
 import * as THREE from 'three';
 
+/**
+ * Lambert: the simplest material that still reacts to light. The realistic "Standard" one
+ * took about twice as long per pixel, and low-poly models hardly look different.
+ */
 export function material(color, options = {}) {
-  return new THREE.MeshStandardMaterial({ color, roughness: 0.85, flatShading: true, ...options });
+  return new THREE.MeshLambertMaterial({ color, flatShading: true, ...options });
 }
 
 export function mesh(geometry, mat, [x, y, z] = [0, 0, 0], { cast = true, receive = true } = {}) {

@@ -154,6 +154,20 @@ kbd {
   .lock__keys { grid-area: 1 / 2 / span 4; margin: 0; }
 }
 
+/* Result screen */
+.result__title { color: var(--marigold); }
+.dialog .result__title { font-size: 2rem; line-height: 1.15; }
+.result__english { display: block; color: var(--cream); font-size: 1.25rem; }
+.result__joke { margin: 10px 0 14px; }
+.result__joke strong, .result__joke span { display: block; }
+.result__joke span { color: var(--muted); font-size: 0.95rem; }
+.result__numbers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 14px; }
+.result__numbers div { padding: 8px 6px; border-radius: 10px; background: var(--night); }
+.result__numbers dt { color: var(--muted); font-size: 0.8rem; }
+.result__numbers dd { margin: 0; font: 800 1.7rem/1.2 var(--display); }
+.result .button + .button { margin-top: 8px; }
+.result__status { min-height: 1.45em; margin-top: 8px; color: var(--teal); overflow-wrap: anywhere; }
+
 /* In-game overlay */
 .hud { position: absolute; inset: 0; }
 .objective, .hud__right { position: absolute; top: 20px; }
@@ -177,6 +191,7 @@ kbd {
 .hud__right { right: 20px; display: flex; align-items: center; gap: 10px; }
 .status, .battery { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 12px; background: var(--panel); font-weight: 600; }
 .status { color: var(--marigold); }
+.status.is-on { color: var(--teal); }
 .battery { color: #ff8792; }
 .battery__icon { width: 26px; height: 14px; border: 2px solid var(--cream); border-radius: 4px; background: linear-gradient(90deg, var(--fill, var(--red)) var(--level), transparent var(--level)); }
 .battery.is-charging { --fill: var(--teal); color: var(--teal); }
@@ -204,18 +219,18 @@ kbd {
   position: absolute;
   top: 0;
   left: 0;
-  padding: 8px 14px 10px;
-  border-radius: 12px;
-  background: var(--cream);
-  color: var(--night);
-  text-align: center;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px 3px 4px;
+  border-radius: 8px;
+  background: rgb(19 30 58 / 0.8);
+  font-size: 0.78rem;
   white-space: nowrap;
   will-change: transform;
 }
-.prompt::after { content: ''; position: absolute; bottom: -8px; left: calc(50% - 9px); border: 9px solid transparent; border-top-color: var(--cream); border-bottom: 0; }
-.prompt__name { display: block; font-size: 0.86rem; }
-.prompt__action { font-weight: 600; }
-.prompt kbd { background: var(--night); box-shadow: none; color: var(--cream); }
+.prompt kbd { min-width: 1.5em; height: 1.5em; padding: 0 0.3em; border-radius: 4px; box-shadow: none; }
+.touch .prompt { padding-left: 8px; }
 
 /* Touch mode: see ui/touchMode.js */
 .touch .look-hint, .touch .prompt__action, .touch .pause-button__key { display: none; }
@@ -224,6 +239,12 @@ kbd {
 .joystick__knob { width: 50px; height: 50px; border-radius: 50%; background: var(--cream); pointer-events: none; }
 /* Dev server only: see ui/touchDebug.js */
 .touch-debug { position: fixed; top: 0; left: 0; z-index: 9; padding: 0 6px; background: rgb(0 0 0 / 0.7); color: #7dff9a; font: 11px/1.5 monospace; pointer-events: none; }
+
+/* Ammu, calling from behind the door on the left */
+.bubble { position: absolute; top: 96px; left: 28px; max-width: min(360px, calc(100vw - 48px)); padding: 10px 18px 12px; border-radius: 16px; background: var(--cream); color: var(--night); }
+.bubble::before { content: ''; position: absolute; top: 24px; left: -14px; border: 9px solid transparent; border-right-color: var(--cream); border-left: 0; border-right-width: 15px; }
+.bubble__speaker { display: block; font-size: 0.8rem; opacity: 0.75; }
+.bubble strong { display: block; font: 800 1.6rem/1.25 var(--display); }
 
 /* Inventory bar */
 .inventory {
@@ -281,6 +302,13 @@ button.slot[aria-pressed='true'] { border-color: var(--marigold); background: #4
   .objective, .hud__right { top: 12px; }
   .objective { left: 12px; }
   .hud__right { right: 12px; }
+}
+/* Phone held sideways: numbers and buttons beside each other, so it all fits. */
+@media (max-height: 520px) {
+  .result[open] { width: min(560px, calc(100vw - 24px)); padding: 12px 18px; }
+  .result .button { display: inline-block; width: calc(50% - 6px); margin: 0 !important; }
+  .result__joke { margin: 6px 0 10px; }
+  .result__numbers { margin-bottom: 10px; }
 }
 @media (max-height: 560px) {
   .controls { display: none; }

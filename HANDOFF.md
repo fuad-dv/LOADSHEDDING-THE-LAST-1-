@@ -1,7 +1,7 @@
 # Handoff
 
 For whoever continues this project (a person, Codex or another assistant). Written 2027-01-01 at commit `0c6b451`.
-Read `AGENTS.md` first: it holds the rules. `README.md` lists every file and its job. This file has what those two do not say.
+Read `AGENTS.md` first: it holds the rules. `README.md` has the overview and how to run the game. This file has what those two do not say.
 
 ## Where things stand
 

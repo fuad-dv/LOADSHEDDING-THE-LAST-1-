@@ -1,0 +1,24 @@
+// Who made the game and where to find them. Shown by ui/CreditsPanel.js.
+
+export const CREDITS = {
+  madeBy: { bangla: 'বানিয়েছে', english: 'Made by' },
+  developerName: 'MD Fuad Hassan Shiraji',
+  /** Only on the result screen. */
+  follow: { bangla: 'গেমটা ভালো লাগলে ফলো করো', english: 'Enjoyed it? Follow the developer' },
+  newTab: '(opens in a new tab)', // for screen readers
+};
+
+/** `id` chooses the logo in CreditsPanel.js. */
+export const SOCIAL_LINKS = [
+  { id: 'facebook', label: 'Facebook', url: 'https://www.facebook.com/fuadhasan.fuad.737' },
+  { id: 'instagram', label: 'Instagram', url: 'https://www.instagram.com/fuadhasan423/' },
+  { id: 'linkedin', label: 'LinkedIn', url: 'https://www.linkedin.com/in/fuadhassan23/' },
+  { id: 'github', label: 'GitHub', url: 'https://github.com/fuad-dv' },
+];
+
+export const SUPPORT = {
+  url: 'https://www.supportkori.com/netherworldbd',
+  bangla: 'প্রজেক্টটা সাপোর্ট করো',
+  english: 'Support our project',
+  note: { bangla: 'ঐচ্ছিক', english: 'Optional. The game stays free!' },
+};

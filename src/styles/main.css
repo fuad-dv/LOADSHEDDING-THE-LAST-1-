@@ -39,7 +39,7 @@ h1, h2, p, ul { margin: 0; padding: 0; }
 /* touch-action: the game handles touches itself, so the browser must not scroll or zoom. */
 #scene { position: fixed; inset: 0; display: block; touch-action: none; }
 #ui { position: fixed; inset: 0; pointer-events: none; }
-button, dialog { pointer-events: auto; }
+button, dialog, a { pointer-events: auto; }
 :focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; }
 
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -100,7 +100,7 @@ kbd {
   background: var(--cream);
 }
 .tagline { margin: 20px 0 28px; font-size: clamp(1.15rem, 1.8vw, 1.4rem); font-weight: 600; }
-.menu .button { width: auto; min-width: 240px; font-size: 1.15rem; }
+.menu .button { width: auto; min-width: 300px; font-size: 1.15rem; }
 .controls { display: grid; gap: 10px; margin-top: 30px; color: var(--muted); list-style: none; }
 .controls li { display: flex; align-items: center; gap: 8px; }
 .keys { display: flex; gap: 4px; min-width: 132px; }
@@ -167,6 +167,24 @@ kbd {
 .result__numbers dd { margin: 0; font: 800 1.7rem/1.2 var(--display); }
 .result .button + .button { margin-top: 8px; }
 .result__status { min-height: 1.45em; margin-top: 8px; color: var(--teal); overflow-wrap: anywhere; }
+
+/* Developer links: main menu and result screen */
+.credits { margin-top: 22px; padding-top: 14px; border-top: 2px solid var(--line); }
+.credits__intro { margin-bottom: 4px; color: var(--marigold); font-weight: 600; }
+.credits__by span { color: var(--muted); }
+.credits__social { display: flex; gap: 14px; margin: 10px 0 26px; } /* the labels need the space below */
+.credits__icon { position: relative; display: grid; place-items: center; width: 48px; height: 48px; border: 2px solid var(--line); border-radius: 50%; background: var(--panel); color: var(--cream); touch-action: manipulation; }
+.credits__icon:hover { border-color: var(--cream); background: var(--line); }
+.credits__icon svg { width: 22px; height: 22px; }
+.credits__label { position: absolute; top: calc(100% + 3px); left: 50%; font-size: 0.8rem; line-height: 1.3; opacity: 0; transform: translateX(-50%); }
+.credits__icon:hover .credits__label, .credits__icon:focus-visible .credits__label { opacity: 1; }
+/* Always smaller than "Play again" and "Start game". */
+.credits .button.credits__support { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: auto; min-width: 0; min-height: 44px; padding: 4px 10px; border-color: var(--red); background: var(--red); color: #2b0208; font-size: 0.82rem; line-height: 1.2; text-decoration: none; }
+.button.credits__support:hover { border-color: #ff7c88; background: #ff7c88; }
+.credits__support svg { flex: none; width: 16px; height: 16px; }
+.credits__note { margin-top: 6px; color: var(--muted); font-size: 0.85rem; }
+.result .credits { margin-top: 6px; }
+.result .credits__social { justify-content: center; }
 
 /* In-game overlay */
 .hud { position: absolute; inset: 0; }
@@ -307,11 +325,23 @@ button.slot[aria-pressed='true'] { border-color: var(--marigold); background: #4
 @media (max-height: 520px) {
   .result[open] { width: min(560px, calc(100vw - 24px)); padding: 12px 18px; }
   .result .button { display: inline-block; width: calc(50% - 6px); margin: 0 !important; }
+  .result .credits .button.credits__support { display: inline-flex; width: calc(50% - 12px); }
   .result__joke { margin: 6px 0 10px; }
   .result__numbers { margin-bottom: 10px; }
 }
-@media (max-height: 560px) {
+@media (max-height: 760px) {
+  .tagline { margin: 12px 0 16px; }
+  .controls { margin-top: 18px; gap: 6px; }
+  .menu .credits { margin-top: 14px; padding-top: 10px; }
+}
+@media (max-height: 640px) {
   .controls { display: none; }
+}
+/* Short and wide: the links go beside the title instead of below it. */
+@media (max-height: 520px) and (min-width: 560px) {
+  .menu { align-items: center; padding-block: 12px; background: rgb(10 18 38 / 0.8); }
+  .menu__panel { position: relative; width: 100%; padding-right: 330px; }
+  .menu .credits { position: absolute; top: 50%; right: 0; width: 300px; margin: 0; padding: 0; border: 0; transform: translateY(-50%); }
 }
 @media (prefers-reduced-motion: reduce) {
   .message { transition: none; }

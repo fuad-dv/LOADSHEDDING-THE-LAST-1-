@@ -60,7 +60,7 @@ On a touch screen: left stick to walk, drag to look around, tap to use things.
 | `src/systems/endingSequence.js` | Plays the ending once every puzzle is done |
 | `src/data/ending.js` | Ending text, score titles and timings |
 | `src/data/puzzles.js` | All puzzle data: names, items, codes, clues, messages |
-| `src/ui/` | `MainMenu`, `PauseMenu`, `HUD`, `InventoryBar`, `LockDialog`, `CloseUpDialog`, `ResultScreen`, sharing, `Joystick`, touch detection, and a small DOM helper |
+| `src/ui/` | `MainMenu`, `PauseMenu`, `HUD`, `InventoryBar`, `LockDialog`, `CloseUpDialog`, `ResultScreen`, `CreditsPanel` (links in `src/data/links.js`), sharing, `Joystick`, touch detection, and a small DOM helper |
 
 ## Add an interactable object
 

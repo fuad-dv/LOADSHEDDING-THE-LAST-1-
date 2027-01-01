@@ -1,4 +1,5 @@
 // Start screen, shown over the live 3D bedroom.
+import { createCreditsPanel } from './CreditsPanel.js';
 import { element } from './dom.js';
 
 export class MainMenu {
@@ -25,6 +26,7 @@ export class MainMenu {
         </div>
       </section>
     `);
+    this.element.querySelector('.menu__panel').append(createCreditsPanel());
     this.startButton = this.element.querySelector('[data-start]');
     this.startButton.addEventListener('click', onStart);
     root.append(this.element);

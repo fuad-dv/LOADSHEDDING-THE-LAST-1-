@@ -34,6 +34,7 @@ export class HUD {
           <strong lang="bn" data-bubble-bn></strong>
           <span data-bubble-en></span>
         </div>
+        <p class="subtitle" data-subtitle role="status" hidden><span lang="bn" data-subtitle-bn></span> <span data-subtitle-en></span></p>
         <div class="message" data-message role="status">
           <strong data-message-title></strong>
           <span data-message-detail></span>
@@ -51,6 +52,9 @@ export class HUD {
     this.bubbleSpeaker = find('bubble-speaker');
     this.bubbleBn = find('bubble-bn');
     this.bubbleEn = find('bubble-en');
+    this.subtitle = find('subtitle');
+    this.subtitleBn = find('subtitle-bn');
+    this.subtitleEn = find('subtitle-en');
     this.battery = find('battery');
     this.batteryLevel = find('battery-level');
     this.prompt = find('prompt');
@@ -81,6 +85,15 @@ export class HUD {
   reset() {
     this.#hideMessage();
     this.hideBubble();
+    this.subtitle.hidden = true;
+  }
+
+  /** Film-style text without a box. Stays until the next round. */
+  showSubtitle({ title, detail }) {
+    this.#hideMessage();
+    this.subtitleBn.textContent = title;
+    this.subtitleEn.textContent = detail;
+    this.subtitle.hidden = false;
   }
 
   /** Someone speaks from outside the room. Stays until hideBubble(). */

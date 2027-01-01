@@ -1,4 +1,5 @@
 // Start screen, shown over the live 3D bedroom.
+import { version } from '../../package.json';
 import { createCreditsPanel } from './CreditsPanel.js';
 import { element } from './dom.js';
 
@@ -26,7 +27,11 @@ export class MainMenu {
         </div>
       </section>
     `);
-    this.element.querySelector('.menu__panel').append(createCreditsPanel());
+    const credits = createCreditsPanel();
+    const versionText = element('<p class="version"></p>');
+    versionText.textContent = `v${version}`;
+    credits.append(versionText);
+    this.element.querySelector('.menu__panel').append(credits);
     this.startButton = this.element.querySelector('[data-start]');
     this.startButton.addEventListener('click', onStart);
     root.append(this.element);

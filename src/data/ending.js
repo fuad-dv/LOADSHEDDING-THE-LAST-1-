@@ -22,7 +22,8 @@ export const ENDING = {
       title: 'কারেন্ট আইছে!!!',
       detail: 'The current is back! The whole neighbourhood is cheering.',
     },
-    { wait: 4.5, action: 'result' },
+    { wait: 3.2, action: 'subtitle', title: 'রাত এখনো শেষ হয় নাই...', detail: 'The night isn’t over...' },
+    { wait: 3.5, action: 'result' },
   ],
 };
 

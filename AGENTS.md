@@ -49,6 +49,7 @@ Funny feedback: wrong item on an object gives a funny short message in Bangla/En
 ## Later versions (do not build yet)
 - Version 2: living room + IPS puzzle.
 - Version 3: kitchen + rooftop.
+- Idea for later: street.
 
 ## Working style
 - I work step by step. One small task at a time. Do not build features I did not ask for.

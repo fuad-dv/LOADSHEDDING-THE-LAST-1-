@@ -372,10 +372,15 @@ export const LOOK_MESSAGES = {
       { title: 'ন্যাপথলিনের গন্ধে মশাও পালায়', detail: 'Smells of mothballs. Shame it does not stop mosquitoes.' },
     ],
   },
+  // Teasers: the rest of the house comes in later versions.
   door: {
     before: [
-      { title: 'বাইরে আম্মু। ভিতরে নিরাপদ', detail: 'Ammu is out there. In here it is safe.' },
-      { title: 'দরজা খুললে বলবে: পড়া বাদ কেন?', detail: 'Open it and you will hear: “Why are you not studying?”' },
+      { title: 'বাকি বাসা পরের ভার্সনে আসতেছে!', detail: 'The rest of the house is coming in the next versions!' },
+      { title: 'বাইরে আম্মু। পরের ভার্সনে সাহস করবো', detail: 'Ammu is out there. I will be brave in the next version.' },
+      { title: 'বসার ঘর এখনো বানানো হয় নাই, মিস্ত্রি চা খায়', detail: 'The living room is not built yet. The workers are on a tea break.' },
+      { title: 'দরজা খুলবে, আগে ডেভেলপারের পরীক্ষা শেষ হোক', detail: 'This door opens in a later version. The developer has exams too.' },
+      { title: 'রান্নাঘরে যাবা? পরের ভার্সন পর্যন্ত মুড়ি খাও', detail: 'The kitchen? Coming in a later version. Until then, eat muri.' },
+      { title: 'ছাদের বাতাস পরের ভার্সনে, এখন হাতপাখা', detail: 'Rooftop wind comes in a later version. For now: the hand fan.' },
     ],
   },
   gamcha: {

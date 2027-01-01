@@ -4,7 +4,7 @@ export const CREDITS = {
   madeBy: { bangla: 'বানিয়েছে', english: 'Made by' },
   developerName: 'MD Fuad Hassan Shiraji',
   /** Only on the result screen. */
-  follow: { bangla: 'গেমটা ভালো লাগলে ফলো করো', english: 'Enjoyed it? Follow the developer' },
+  follow: { bangla: 'গেমটা ভালো লাগলে ফলো করো', english: 'Enjoyed it? Follow the developer for updates' },
   newTab: '(opens in a new tab)', // for screen readers
 };
 

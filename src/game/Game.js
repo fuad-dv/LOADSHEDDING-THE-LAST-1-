@@ -250,6 +250,7 @@ export class Game {
   #playEndingStep(step) {
     if (step.action === 'bubble') this.hud.showBubble(step);
     if (step.action === 'message') this.hud.showMessage(step);
+    if (step.action === 'subtitle') this.hud.showSubtitle(step);
     if (step.action === 'power') {
       this.hud.hideBubble();
       this.sound.play('switch');

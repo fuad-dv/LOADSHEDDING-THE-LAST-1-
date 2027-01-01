@@ -1,6 +1,7 @@
 // The last screen: score title, a joke, the numbers, "Play again" and "Share".
 import { RESULT_TEXT, SCORE_TITLES, SHARE } from '../data/ending.js';
 import { CREDITS } from '../data/links.js';
+import { createComingSoon } from './ComingSoon.js';
 import { createCreditsPanel } from './CreditsPanel.js';
 import { Dialog } from './Dialog.js';
 import { share } from './share.js';
@@ -19,7 +20,7 @@ export class ResultScreen extends Dialog {
       <p class="result__status" data-status role="status"></p>
     `, { onClose: onPlayAgain });
     this.element.classList.add('result');
-    this.element.append(createCreditsPanel(CREDITS.follow));
+    this.element.append(createComingSoon(), createCreditsPanel(CREDITS.follow));
     this.find('battery-label').textContent = RESULT_TEXT.battery;
     this.find('puzzles-label').textContent = RESULT_TEXT.puzzles;
     this.find('close').textContent = RESULT_TEXT.playAgain;

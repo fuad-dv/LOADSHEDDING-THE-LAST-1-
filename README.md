@@ -1,14 +1,21 @@
 <div align="center">
 
-# LOADSHEDDING: THE LAST 1%
+<h1><img src="docs/banner.webp" alt="LOADSHEDDING: THE LAST 1% - বিদ্যুৎ নাই, চার্জ নাই, শান্তি নাই!" width="100%"></h1>
 
-**বিদ্যুৎ নাই, চার্জ নাই, শান্তি নাই!**
 *No current, no charge, no peace!*
 
-A short, funny 3D puzzle game about a Bangladeshi student, a summer-night power cut and a phone at 1%.
+A short, funny 3D puzzle game about a Bangladeshi student, a summer-night power cut and a phone at 1%.<br>
 It runs in the browser, on a computer or a phone. Nothing to install.
 
-<img src="docs/screenshots/menu.webp" alt="Main menu over a candle-lit bedroom at night" width="860">
+<a href="https://developer.mozilla.org/docs/Web/JavaScript"><img src="https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black" alt="JavaScript"></a>
+<a href="https://threejs.org"><img src="https://img.shields.io/badge/Three.js-000000?style=for-the-badge&logo=threedotjs&logoColor=white" alt="Three.js"></a>
+<a href="https://developer.mozilla.org/docs/Web/API/WebGL_API"><img src="https://img.shields.io/badge/WebGL_2-990000?style=for-the-badge&logo=webgl&logoColor=white" alt="WebGL 2"></a>
+<a href="https://developer.mozilla.org/docs/Web/HTML"><img src="https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white" alt="HTML5"></a>
+<a href="https://developer.mozilla.org/docs/Web/CSS"><img src="https://img.shields.io/badge/CSS-663399?style=for-the-badge&logo=css&logoColor=white" alt="CSS"></a>
+<a href="https://vite.dev"><img src="https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite"></a>
+<a href="https://nodejs.org"><img src="https://img.shields.io/badge/Node.js-5FA04E?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="Node.js"></a>
+
+[Story](#the-story) · [Screenshots](#screenshots) · [How to play](#how-to-play) · [Run it](#run-it-on-your-computer) · [Tech stack](#tech-stack) · [Roadmap](#roadmap)
 
 </div>
 
@@ -21,6 +28,10 @@ Find it, keep it alive and survive the heat and the mosquitoes until the current
 It is a comedy: no ghosts, no jump scares. The scariest thing in the house is Ammu asking about your studies.
 
 ## Screenshots
+
+<div align="center">
+<img src="docs/screenshots/menu.webp" alt="Main menu over a candle-lit bedroom at night" width="860">
+</div>
 
 | Before the candle | After opening the window |
 | --- | --- |
@@ -102,9 +113,19 @@ Then open <http://localhost:5173>.
 If it doesn't load, the computer's firewall is probably blocking Node.js.
 The phone's share menu only works on HTTPS, so here the Share button copies the link instead.
 
-## Under the hood
+## Tech stack
 
-Built with [three.js](https://threejs.org) and [Vite](https://vite.dev) in plain JavaScript, without a framework.
+| | Used for |
+| --- | --- |
+| **JavaScript** (ES modules) | The whole game, without a framework |
+| **Three.js** on **WebGL 2** | The 3D room, lights, shadows and the student |
+| **HTML5** and **CSS** | Menus, messages, keypad and the on-screen joystick |
+| **Web Audio API** | Wind, mosquito buzz and the light switch, all made in code |
+| **Vite** and **Node.js** | Development server and production build |
+
+Three.js is the only library in the game itself.
+
+## Under the hood
 
 ```
 src/

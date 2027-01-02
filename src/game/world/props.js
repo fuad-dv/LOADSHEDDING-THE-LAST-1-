@@ -32,6 +32,8 @@ export function createPhone() {
   return { object: phone, light };
 }
 
+const GLOW_SIZE = 1.15; // metres; large and faint looks softer than small and bright
+
 /** Candle with a flickering warm light. `setLit` turns flame, glow and light on or off. */
 export function createCandle() {
   const wax = material('#fff0cf', { emissive: '#ff9a3c', emissiveIntensity: 0.25 });
@@ -53,14 +55,14 @@ export function createCandle() {
     new THREE.SpriteMaterial({
       map: softDotTexture(),
       color: '#ff9a3c',
-      opacity: 0.5,
+      opacity: 0.42,
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     }),
   );
   glow.position.y = 0.28;
-  glow.scale.setScalar(0.65);
+  glow.scale.setScalar(GLOW_SIZE);
 
   const light = new THREE.PointLight('#ff9d4a', 0, 9, 1.6);
   light.position.set(0.06, 0.42, 0.14); // a little forward so the wall does not burn out
@@ -95,7 +97,7 @@ export function createCandle() {
       const flicker = Math.sin(time * 9.1) * 0.04 + Math.sin(time * 15.7 + 1.3) * 0.03 + Math.sin(time * 3.3) * 0.03;
       light.intensity = BASE_INTENSITY * (1 + flicker);
       flame.scale.set(1 - flicker, 1.9 + flicker * 3, 1 - flicker);
-      glow.scale.setScalar(0.65 + flicker * 0.6);
+      glow.scale.setScalar(GLOW_SIZE + flicker * 0.6);
     },
   };
 }

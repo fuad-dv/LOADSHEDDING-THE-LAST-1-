@@ -5,3 +5,17 @@ export function element(html) {
   template.innerHTML = html.trim();
   return template.content.firstElementChild;
 }
+
+// "Bangla · English", with the Bangla part marked for screen readers.
+export function fill(target, { bangla, english }) {
+  const part = document.createElement('span');
+  part.lang = 'bn';
+  part.textContent = bangla;
+  target.replaceChildren(part, ` · ${english}`);
+}
+
+export function openInNewTab(link, url) {
+  link.href = url;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer'; // the other site learns nothing about this page
+}

@@ -1,6 +1,8 @@
-// Turns keyboard and mouse events into game intent. Uses `event.code` (physical key), so
+// Turns keyboard, mouse and touch events into game intent. Uses `event.code` (physical key), so
 // WASD keeps working while a Bangla layout such as Bijoy or Avro is switched on.
 import { isTouch } from '../../ui/touchMode.js';
+import { CAMERA } from '../config.js';
+import { TouchControls } from './TouchControls.js';
 
 const MOVE_KEYS = {
   KeyW: [0, 1],
@@ -13,39 +15,37 @@ const MOVE_KEYS = {
   ArrowRight: [1, 0],
 };
 
-const TOUCH_LOOK_SPEED = 2; // a finger has less room to travel than a mouse
-
 const ACTION_KEYS = { KeyE: 'interact', Escape: 'pause', KeyP: 'pause', KeyQ: 'cursor' };
 
 export class InputSystem {
   /**
    * @param {HTMLElement} surface element that captures the mouse
-   * @param {{ onAction: (action: 'interact' | 'pause' | 'cursor') => void, onCaptureChange: (captured: boolean) => void }} handlers
+   * `onNumber` gets the number of a pressed digit key, 1 to 9.
+   * @param {{ onAction: (action: 'interact' | 'pause' | 'cursor') => void, onNumber: (number: number) => void, onCaptureChange: (captured: boolean) => void, onStick: (stick: object | null) => void }} handlers
    */
-  constructor(surface, { onAction, onCaptureChange }) {
+  constructor(surface, { onAction, onNumber, onCaptureChange, onStick }) {
     this.surface = surface;
     this.onAction = onAction;
+    this.onNumber = onNumber;
     this.onCaptureChange = onCaptureChange;
-    this.lookX = 0;
+    this.lookX = 0; // radians to turn since the last frame
     this.lookY = 0;
-    this.finger = null; // { id, x, y } of the finger that turns the camera
-    this.stick = { x: 0, y: 0 }; // on-screen joystick
     this.enabled = false; // movement only counts while playing
     this.held = new Set();
     this.listeners = new AbortController();
 
     const { signal } = this.listeners;
+    const onLook = (x, y) => {
+      this.lookX += x;
+      this.lookY += y;
+    };
+    this.touch = new TouchControls(surface, { onLook, onStick }, signal);
     window.addEventListener('keydown', (event) => this.#onKeyDown(event), { signal });
     window.addEventListener('keyup', (event) => this.held.delete(event.code), { signal });
     window.addEventListener('blur', () => this.held.clear(), { signal });
     window.addEventListener('mousemove', (event) => this.#onMouseMove(event), { signal });
     // Only a real mouse: a finger tap must not capture the pointer.
     surface.addEventListener('pointerdown', (event) => event.pointerType === 'mouse' && this.captureMouse(), { signal });
-    // Dragging a finger turns the camera. PointerPicker treats short presses as taps.
-    surface.addEventListener('pointerdown', (event) => this.#onTouch(event), { signal });
-    surface.addEventListener('pointermove', (event) => this.#onTouch(event), { signal });
-    surface.addEventListener('pointerup', (event) => this.#onTouch(event), { signal });
-    surface.addEventListener('pointercancel', (event) => this.#onTouch(event), { signal });
     surface.addEventListener('contextmenu', (event) => event.preventDefault(), { signal }); // long press
     document.addEventListener('pointerlockchange', () => this.onCaptureChange(this.mouseCaptured), { signal });
   }
@@ -54,13 +54,7 @@ export class InputSystem {
     this.enabled = enabled;
     this.held.clear();
     this.lookX = this.lookY = 0;
-    this.finger = null;
-  }
-
-  /** Called by the on-screen joystick: x is right, y is up, both -1 to 1. */
-  setStick(x, y) {
-    this.stick.x = x;
-    this.stick.y = y;
+    this.touch.setEnabled(enabled);
   }
 
   get mouseCaptured() {
@@ -83,7 +77,7 @@ export class InputSystem {
     if (this.mouseCaptured) document.exitPointerLock();
   }
 
-  /** Writes mouse travel since the last call into `target`, in pixels. */
+  /** Writes how far to turn since the last call into `target`, in radians. */
   readLook(target) {
     target.set(this.lookX, this.lookY);
     this.lookX = this.lookY = 0;
@@ -100,8 +94,8 @@ export class InputSystem {
     }
     target.x = Math.sign(target.x); // W and Up together must not double the speed
     target.y = Math.sign(target.y);
-    target.x += this.stick.x;
-    target.y += this.stick.y;
+    target.x += this.touch.move.x;
+    target.y += this.touch.move.y;
     return target.lengthSq() > 1 ? target.normalize() : target;
   }
 
@@ -115,29 +109,8 @@ export class InputSystem {
     const dragging = event.buttons === 1 && event.target === this.surface;
     if (!this.enabled || !(this.mouseCaptured || dragging)) return;
     // Some Windows drivers report one huge jump now and then; do not spin the room.
-    this.lookX += Math.max(-200, Math.min(200, event.movementX));
-    this.lookY += Math.max(-200, Math.min(200, event.movementY));
-  }
-
-  #onTouch(event) {
-    if (event.pointerType !== 'touch') return;
-    const { pointerId: id, clientX: x, clientY: y } = event;
-    if (event.type === 'pointerdown') {
-      this.finger ??= { id, x, y };
-      return;
-    }
-    // Compare ids: another finger may be on the joystick at the same time.
-    if (this.finger?.id !== id) return;
-    if (event.type !== 'pointermove') {
-      this.finger = null;
-      return;
-    }
-    if (this.enabled) {
-      // Minus: the room follows the finger, as if you were pushing the picture.
-      this.lookX -= (x - this.finger.x) * TOUCH_LOOK_SPEED;
-      this.lookY -= (y - this.finger.y) * TOUCH_LOOK_SPEED;
-    }
-    this.finger = { id, x, y };
+    this.lookX += Math.max(-200, Math.min(200, event.movementX)) * CAMERA.sensitivity;
+    this.lookY += Math.max(-200, Math.min(200, event.movementY)) * CAMERA.sensitivity;
   }
 
   #onKeyDown(event) {
@@ -148,6 +121,9 @@ export class InputSystem {
       event.preventDefault();
       return;
     }
+    // `defaultPrevented`: the keypad already used this digit, and may have closed because of it.
+    const digit = /^(?:Digit|Numpad)([1-9])$/.exec(event.code);
+    if (digit && !event.repeat && !event.defaultPrevented) this.onNumber(Number(digit[1]));
     const action = ACTION_KEYS[event.code];
     if (action && !event.repeat) this.onAction(action);
   }

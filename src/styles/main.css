@@ -17,6 +17,7 @@
   --red: #ff4d5e;
   --teal: #35c4b0;
   --display: 'Baloo Da 2', 'Nirmala UI', sans-serif;
+  --hint-space: 32px;
   --body: 'Hind Siliguri', 'Nirmala UI', system-ui, sans-serif;
 }
 
@@ -39,6 +40,8 @@ h1, h2, p, ul { margin: 0; padding: 0; }
 /* touch-action: the game handles touches itself, so the browser must not scroll or zoom. */
 #scene { position: fixed; inset: 0; display: block; touch-action: none; }
 #ui { position: fixed; inset: 0; pointer-events: none; }
+/* Vignette: slightly darker screen corners, behind all buttons and texts. */
+#ui::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 58%, rgb(4 7 18 / 0.3)); }
 button, dialog, a { pointer-events: auto; }
 :focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; }
 
@@ -103,7 +106,7 @@ kbd {
 .menu .button { width: auto; min-width: 300px; font-size: 1.15rem; }
 .controls { display: grid; gap: 10px; margin-top: 30px; color: var(--muted); list-style: none; }
 .controls li { display: flex; align-items: center; gap: 8px; }
-.keys { display: flex; gap: 4px; min-width: 132px; }
+.keys { display: flex; align-items: center; gap: 4px; min-width: 132px; }
 .touch-note { display: none; margin-top: 18px; color: var(--marigold); }
 .touch .touch-note { display: block; }
 .touch .controls { display: none; }
@@ -166,6 +169,9 @@ kbd {
 .result__numbers dt { color: var(--muted); font-size: 0.8rem; }
 .result__numbers dd { margin: 0; font: 800 1.7rem/1.2 var(--display); }
 .result .button + .button { margin-top: 8px; }
+.button.result__feedback { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; width: fit-content; min-height: 44px; margin: 8px auto 0; padding: 6px 16px; border-width: 1px; color: var(--muted); font-size: 0.9rem; text-decoration: none; }
+.button.result__feedback:hover { color: var(--cream); }
+.result__feedback svg { flex: none; width: 18px; height: 18px; }
 .result__status { min-height: 1.45em; margin-top: 8px; color: var(--teal); overflow-wrap: anywhere; }
 
 /* Coming soon: locked cards on the result screen */
@@ -225,65 +231,60 @@ kbd {
 .battery__icon { width: 26px; height: 14px; border: 2px solid var(--cream); border-radius: 4px; background: linear-gradient(90deg, var(--fill, var(--red)) var(--level), transparent var(--level)); }
 .battery.is-charging { --fill: var(--teal); color: var(--teal); }
 .battery.is-charging::after { content: ''; width: 10px; height: 16px; background: var(--marigold); clip-path: polygon(60% 0, 0 58%, 42% 58%, 30% 100%, 100% 38%, 56% 38%); } /* lightning bolt */
-.pause-button { display: flex; align-items: center; gap: 10px; padding: 0 14px; height: 44px; border: 0; border-radius: 12px; background: var(--panel); cursor: pointer; }
+.pause-button { display: flex; align-items: center; gap: 10px; padding: 0 14px; height: 44px; border: 0; border-radius: 12px; background: var(--panel); cursor: pointer; touch-action: none; }
 .pause-button:hover { background: var(--line); }
 .pause-button__key { color: var(--muted); font: 600 0.9rem/1 var(--body); }
 .pause-button__icon { width: 14px; height: 16px; border: solid var(--cream); border-width: 0 5px; }
 
-.look-hint {
-  position: absolute;
-  top: 84px;
-  left: 50%;
-  padding: 8px 16px;
-  border-radius: 10px;
-  background: var(--panel);
-  font-weight: 600;
-  text-align: center;
-  transform: translateX(-50%);
-}
+/* Short texts during play: small and see-through, so they hide little of the room. The
+   shadow keeps them readable on bright walls once the power is back. */
+.look-hint, .prompt, .bubble, .message, .inventory__name, .hint { border-radius: 8px; background: rgb(10 18 38 / 0.4); color: var(--cream); font-size: 0.78rem; line-height: 1.35; text-shadow: 0 0 3px var(--night), 0 1px 3px var(--night), 0 0 8px rgb(10 18 38 / 0.8); }
+.look-hint { position: absolute; top: 84px; left: 50%; padding: 4px 12px; font-weight: 600; text-align: center; transform: translateX(-50%); }
 
-.aim-dot { position: absolute; top: 50%; left: 50%; width: 6px; height: 6px; border-radius: 50%; background: var(--cream); box-shadow: 0 0 0 1px var(--night); transform: translate(-50%, -50%); }
+.crosshair { position: absolute; top: 50%; left: 50%; width: 6px; height: 6px; border: 2px solid var(--cream); border-radius: 50%; background: var(--cream); box-shadow: 0 0 0 1px var(--night), inset 0 0 0 1px transparent; opacity: 0.8; transform: translate(-50%, -50%); pointer-events: none; transition: width 0.12s, height 0.12s; }
+.crosshair.has-target { width: 22px; height: 22px; border-color: var(--marigold); background: transparent; box-shadow: 0 0 0 1px var(--night), inset 0 0 0 1px var(--night); opacity: 1; }
 
-.prompt {
-  position: absolute;
-  top: 0;
-  left: 0;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 8px 3px 4px;
-  border-radius: 8px;
-  background: rgb(19 30 58 / 0.8);
-  font-size: 0.78rem;
-  white-space: nowrap;
-  will-change: transform;
-}
-.prompt kbd { min-width: 1.5em; height: 1.5em; padding: 0 0.3em; border-radius: 4px; box-shadow: none; }
+/* Name of the target: always at the same place, just below the crosshair. */
+.prompt { position: absolute; top: calc(50% + 18px); left: 50%; display: flex; align-items: center; gap: 6px; padding: 2px 8px 2px 4px; font-weight: 600; white-space: nowrap; transform: translateX(-50%); }
+.prompt kbd { min-width: 1.5em; height: 1.5em; padding: 0 0.3em; border-radius: 4px; box-shadow: none; text-shadow: none; }
 .touch .prompt { padding-left: 8px; }
 
 /* Touch mode: see ui/touchMode.js */
 .touch .look-hint, .touch .prompt__action, .touch .pause-button__key { display: none; }
-.joystick { display: none; position: absolute; left: 18px; bottom: calc(20px + env(safe-area-inset-bottom)); width: 116px; height: 116px; border: 2px solid var(--cream); border-radius: 50%; background: rgb(19 30 58 / 0.45); opacity: 0.75; pointer-events: auto; touch-action: none; }
+/* Resting place of the stick. In use, Joystick.js moves its centre under the thumb. */
+/* It is only a picture: the canvas behind it gets the touches. */
+.joystick { display: none; position: absolute; left: 74px; top: calc(100% - 72px - env(safe-area-inset-bottom)); width: 96px; height: 96px; border: 2px solid var(--cream); border-radius: 50%; background: rgb(19 30 58 / 0.45); opacity: 0.35; transform: translate(-50%, -50%); pointer-events: none; }
+.joystick.is-active { opacity: 0.8; }
 .touch .joystick { display: grid; place-items: center; }
-.joystick__knob { width: 50px; height: 50px; border-radius: 50%; background: var(--cream); pointer-events: none; }
+.joystick__knob { width: 42px; height: 42px; border-radius: 50%; background: var(--cream); }
+.action-button { display: none; position: absolute; right: calc(20px + env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom)); width: 84px; height: 84px; padding: 6px; border: 2px solid var(--marigold); border-radius: 50%; background: rgb(19 30 58 / 0.75); color: var(--cream); font: 600 0.72rem/1.15 var(--body); text-align: center; touch-action: none; }
+.touch .action-button { display: grid; align-content: center; justify-items: center; gap: 1px; }
+.action-button [data-en] { color: var(--muted); font-size: 0.64rem; }
+.action-button.is-idle { border-color: var(--cream); opacity: 0.35; }
+.action-button:not(.is-idle):active { background: #4a3a1c; transform: scale(0.94); }
 /* Dev server only: see ui/touchDebug.js */
 .touch-debug { position: fixed; top: 0; left: 0; z-index: 9; padding: 0 6px; background: rgb(0 0 0 / 0.7); color: #7dff9a; font: 11px/1.5 monospace; pointer-events: none; }
 
 /* Ammu, calling from behind the door on the left */
-.bubble { position: absolute; top: 96px; left: 28px; max-width: min(360px, calc(100vw - 48px)); padding: 10px 18px 12px; border-radius: 16px; background: var(--cream); color: var(--night); }
-.bubble::before { content: ''; position: absolute; top: 24px; left: -14px; border: 9px solid transparent; border-right-color: var(--cream); border-left: 0; border-right-width: 15px; }
-.bubble__speaker { display: block; font-size: 0.8rem; opacity: 0.75; }
-.bubble strong { display: block; font: 800 1.6rem/1.25 var(--display); }
+.bubble { position: absolute; top: 96px; left: 28px; max-width: min(300px, calc(100vw - 48px)); padding: 6px 12px 7px; }
+.bubble::before { content: ''; position: absolute; top: 14px; left: -10px; border: 6px solid transparent; border-right: 10px solid rgb(10 18 38 / 0.4); border-left: 0; }
+.bubble__speaker { display: block; font-size: 0.75rem; opacity: 0.85; }
+.bubble strong { display: block; font: 800 1.05rem/1.3 var(--display); }
 
 /* Film-style subtitle at the end */
-.subtitle { position: absolute; bottom: 130px; left: 50%; width: max-content; max-width: calc(100vw - 32px); text-align: center; text-shadow: 0 0 4px var(--night), 0 2px 8px var(--night), 0 0 14px var(--night); transform: translateX(-50%); }
+.subtitle { position: absolute; bottom: calc(116px + var(--hint-space)); left: 50%; width: max-content; max-width: calc(100vw - 32px); text-align: center; text-shadow: 0 0 4px var(--night), 0 2px 8px var(--night), 0 0 14px var(--night); transform: translateX(-50%); }
 .subtitle span { display: block; font-size: 1.1rem; font-weight: 600; }
 .subtitle [lang] { font: 800 1.7rem/1.3 var(--display); }
+
+/* Hint for a stuck player, at the very bottom. Everything else keeps --hint-space free for it. */
+.hint { position: absolute; bottom: calc(5px + env(safe-area-inset-bottom)); left: 50%; width: max-content; max-width: calc(100vw - 16px); padding: 1px 10px; text-align: center; opacity: 0; transform: translateX(-50%); transition: opacity 0.6s; pointer-events: none; }
+.hint.is-visible { opacity: 1; }
+.hint [lang] { font-weight: 600; }
 
 /* Inventory bar */
 .inventory {
   position: absolute;
-  bottom: calc(14px + env(safe-area-inset-bottom));
+  bottom: calc(var(--hint-space) + env(safe-area-inset-bottom));
   left: 50%;
   display: grid;
   justify-items: center;
@@ -291,26 +292,25 @@ kbd {
   transform: translateX(-50%);
 }
 /* The bar takes its own taps, so they never reach an object in the room behind it. */
-.inventory__slots { display: flex; gap: 6px; padding: 6px; border-radius: 14px; background: var(--panel); pointer-events: auto; touch-action: manipulation; }
+.inventory__slots { display: flex; gap: 6px; padding: 6px; border-radius: 14px; background: var(--panel); pointer-events: auto; touch-action: none; }
 .slot { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 2px solid var(--line); border-radius: 10px; background: transparent; }
 .slot img { width: 34px; height: 34px; }
-button.slot { background: var(--night); cursor: pointer; touch-action: manipulation; }
+button.slot { position: relative; background: var(--night); cursor: pointer; touch-action: none; }
+.slot__number { position: absolute; top: 1px; left: 4px; color: var(--muted); font: 600 0.7rem/1.2 var(--body); }
+.touch .slot__number, .touch .inventory__hint { display: none; }
 button.slot:hover { border-color: var(--cream); }
 button.slot[aria-pressed='true'] { border-color: var(--marigold); background: #4a3a1c; }
-.inventory__name { padding: 2px 12px; border-radius: 8px; background: var(--panel); font-weight: 600; white-space: nowrap; }
+.inventory__name { padding: 1px 10px; font-weight: 600; white-space: nowrap; }
 .inventory__name:empty { display: none; }
 .inventory__hint { position: absolute; bottom: 18px; left: calc(100% + 12px); font-size: 0.9rem; white-space: nowrap; text-shadow: 0 1px 3px var(--night); }
 
 .message {
   position: absolute;
-  bottom: 124px; /* above the inventory bar */
+  bottom: calc(110px + var(--hint-space)); /* above the inventory bar */
   left: 50%;
   width: max-content;
   max-width: calc(100vw - 32px);
-  padding: 12px 24px 14px;
-  border: 2px solid var(--marigold);
-  border-radius: 14px;
-  background: var(--panel);
+  padding: 5px 14px 6px;
   text-align: center;
   visibility: hidden;
   opacity: 0;
@@ -318,9 +318,8 @@ button.slot[aria-pressed='true'] { border-color: var(--marigold); background: #4
   transition: opacity 0.18s, transform 0.18s, visibility 0.18s;
 }
 .message.is-visible { visibility: visible; opacity: 1; transform: translate(-50%, 0); }
-.message strong { display: block; font: 800 1.7rem/1.25 var(--display); }
-.message.is-danger { border-color: var(--red); }
-.message.is-danger strong { color: #ff8792; }
+.message strong { display: block; font: 800 1.1rem/1.3 var(--display); }
+.message.is-danger strong { color: #ffa3ab; }
 
 .fatal { max-width: 34rem; margin: 20vh auto; padding: 0 24px; font-size: 1.15rem; }
 
@@ -330,8 +329,11 @@ button.slot[aria-pressed='true'] { border-color: var(--marigold); background: #4
   .tagline { margin: 12px 0 18px; }
 }
 @media (max-width: 560px) {
-  .joystick { bottom: calc(116px + env(safe-area-inset-bottom)); } /* above the inventory bar */
-  .touch .subtitle { bottom: 260px; } /* above the joystick */
+  :root { --hint-space: 48px; } /* two lines: Bangla above English */
+  .hint span { display: block; }
+  .joystick { top: calc(100% - 150px - var(--hint-space) - env(safe-area-inset-bottom)); } /* above the inventory bar */
+  .action-button { right: 16px; bottom: calc(102px + var(--hint-space) + env(safe-area-inset-bottom)); }
+  .touch .subtitle { bottom: 290px; } /* above the joystick */
   .touch .message { top: 90px; bottom: auto; } /* away from the joystick and the things being tapped */
   .status { display: none; }
   .objective, .hud__right { top: 12px; }
@@ -340,9 +342,13 @@ button.slot[aria-pressed='true'] { border-color: var(--marigold); background: #4
 }
 /* Phone held sideways: numbers and buttons beside each other, so it all fits. */
 @media (max-height: 520px) {
+  .message { top: 88px; bottom: auto; } /* the middle is for the crosshair */
+  .bubble { top: 90px; max-width: min(260px, calc(50vw - 60px)); }
+  .subtitle { bottom: 100px; }
   .result[open] { width: min(560px, calc(100vw - 24px)); padding: 12px 18px; }
   .result .button { display: inline-block; width: calc(50% - 6px); margin: 0 !important; }
   .result .credits .button.credits__support { display: inline-flex; width: calc(50% - 12px); }
+  .result .button.result__feedback { display: inline-flex; width: auto; margin-top: 6px !important; }
   .result__joke { margin: 6px 0 10px; }
   .result__numbers { margin-bottom: 10px; }
   .soon__cards { grid-template-columns: repeat(4, 1fr); }
@@ -362,5 +368,5 @@ button.slot[aria-pressed='true'] { border-color: var(--marigold); background: #4
   .menu .credits { position: absolute; top: 50%; right: 0; width: 300px; margin: 0; padding: 0; border: 0; transform: translateY(-50%); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .message { transition: none; }
+  .message, .hint { transition: none; }
 }

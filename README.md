@@ -65,8 +65,8 @@ It is a comedy: no ghosts, no jump scares. The scariest thing in the house is Am
 | --- | --- | --- |
 | Walk | `W` `A` `S` `D` or arrow keys | Left joystick |
 | Look around | Click the game, then move the mouse | Drag on the screen |
-| Use something | Click it, or press `E` next to it | Tap it |
-| Choose an item | `Q` frees the mouse, then click the item | Tap it in the bar |
+| Use something | Aim at it, then click or press `E` | Tap it, or aim and press the round button |
+| Choose an item | `1` to `9`, or `Q` frees the mouse to click it | Tap it in the bar |
 | Pause | `Esc` or `P` | Pause button |
 
 **To use an item on something:** select it in the bar at the bottom, then tap the object. An item can also be used on another item in the bar.
@@ -151,7 +151,7 @@ To stay smooth on phones, the small parts of each model are merged, shadows are 
 
 ### Add your own joke object
 
-1. In `src/data/puzzles.js`, add its name to `OBJECT_NAMES`, its messages to `LOOK_MESSAGES` and its id to `EXTRAS`.
+1. In `src/data/puzzles.js`, add its name to `OBJECT_NAMES`, and its messages to `LOOK_MESSAGES`.
 2. In `src/game/world/Bedroom.js`, place the model and wrap it: `this.#interactive(model, 'my-object')`.
 
 That is enough for the highlight, click, tap and `E` key.

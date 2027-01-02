@@ -1,6 +1,7 @@
 // Textures drawn on a canvas at load time, so the game ships no image files.
 import * as THREE from 'three';
 import { EXAM_ROUTINE } from '../../data/puzzles.js';
+import { ROOM } from '../config.js';
 
 function canvasTexture(width, height, draw) {
   const canvas = document.createElement('canvas');
@@ -15,6 +16,7 @@ function canvasTexture(width, height, draw) {
 
 /** Red-oxide cement floor scored into squares, common in older Bangladeshi homes. */
 export function floorTexture() {
+  const random = seededRandom(7);
   return canvasTexture(768, 640, (ctx, w, h) => {
     ctx.fillStyle = '#a4553f';
     ctx.fillRect(0, 0, w, h);
@@ -24,8 +26,14 @@ export function floorTexture() {
         const shade = ((x * 7 + y * 13) / size) % 5;
         ctx.fillStyle = `rgba(40, 12, 14, ${0.03 + shade * 0.022})`;
         ctx.fillRect(x, y, size, size);
+        // Some tiles are redder or paler than their neighbours.
+        ctx.fillStyle = random() < 0.5 ? `rgba(196, 92, 58, ${random() * 0.16})` : `rgba(226, 170, 138, ${random() * 0.09})`;
+        ctx.fillRect(x, y, size, size);
       }
     }
+    speckle(ctx, w, h, 2600, ['rgba(45, 14, 14, 0.16)', 'rgba(255, 205, 175, 0.11)'], random);
+    // Worn by years of walking between the door, the bed and the desk.
+    for (const [x, y, radius] of [[250, 470, 150], [430, 330, 170], [560, 230, 120]]) softSpot(ctx, x, y, radius, '235, 180, 150', 0.11);
     ctx.strokeStyle = 'rgba(50, 18, 18, 0.5)';
     ctx.lineWidth = 2;
     for (let x = size; x < w; x += size) line(ctx, x, 0, x, h);
@@ -34,6 +42,67 @@ export function floorTexture() {
     ctx.lineWidth = 36;
     ctx.strokeRect(0, 0, w, h);
   });
+}
+
+/**
+ * Paints soft shadows into the floor texture, under furniture and along the walls. They never
+ * change, so this looks like expensive lighting but costs nothing while playing.
+ * @param {{ minX: number, maxX: number, minZ: number, maxZ: number }[]} furniture in metres
+ */
+export function shadeFloor(texture, furniture) {
+  const { width: w, height: h } = texture.image;
+  const ctx = texture.image.getContext('2d');
+  const scale = w / ROOM.width; // pixels per metre
+  const x = (metres) => (metres + ROOM.width / 2) * scale;
+  const y = (metres) => (metres + ROOM.depth / 2) * scale;
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(18, 6, 14, 0.62)';
+  ctx.shadowBlur = 0.3 * scale;
+  ctx.shadowOffsetX = w * 2; // the shapes lie outside the picture, only their blurred shadow is in it
+  for (const { minX, maxX, minZ, maxZ } of furniture) {
+    ctx.fillRect(x(minX) - w * 2, y(minZ), (maxX - minX) * scale, (maxZ - minZ) * scale);
+  }
+  ctx.restore();
+
+  const edge = 0.55 * scale;
+  for (const [x1, y1, x2, y2] of [[0, 0, edge, 0], [w, 0, w - edge, 0], [0, 0, 0, edge], [0, h, 0, h - edge]]) {
+    const gradient = ctx.createLinearGradient(x1, y1, x2, y2);
+    gradient.addColorStop(0, 'rgba(18, 6, 14, 0.4)');
+    gradient.addColorStop(0.4, 'rgba(18, 6, 14, 0.14)');
+    gradient.addColorStop(1, 'rgba(18, 6, 14, 0)');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, w, h);
+  }
+  texture.needsUpdate = true;
+}
+
+/**
+ * Uneven plaster that gets darker toward the corners, the ceiling and the floor. Nearly white,
+ * because it is multiplied with the colour of the paint. One picture covers a whole wall.
+ */
+export function wallTexture() {
+  const random = seededRandom(3);
+  const texture = canvasTexture(512, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 26; i++) softSpot(ctx, random() * w, random() * h, 25 + random() * 60, '70, 80, 90', 0.05);
+    speckle(ctx, w, h, 900, ['rgba(40, 50, 60, 0.03)'], random);
+    const shade = (x1, y1, x2, y2, strength) => {
+      const gradient = ctx.createLinearGradient(x1, y1, x2, y2);
+      gradient.addColorStop(0, `rgba(16, 20, 40, ${strength})`);
+      gradient.addColorStop(0.35, `rgba(16, 20, 40, ${strength * 0.4})`);
+      gradient.addColorStop(1, 'rgba(16, 20, 40, 0)');
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, w, h);
+    };
+    shade(0, 0, 62, 0, 0.34); // corners
+    shade(w, 0, w - 62, 0, 0.34);
+    shade(0, 0, 0, 62, 0.28); // below the ceiling
+    shade(0, h, 0, h - 40, 0.34); // above the floor
+  });
+  texture.userData.shared = true; // bake.js may merge parts that use it
+  return texture;
 }
 
 /** Woven floor mat (শীতল পাটি) with a coloured border. */
@@ -278,11 +347,39 @@ export function softDotTexture() {
   return canvasTexture(64, 64, (ctx, w, h) => {
     const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
     gradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
-    gradient.addColorStop(0.4, 'rgba(255, 255, 255, 0.35)');
+    gradient.addColorStop(0.2, 'rgba(255, 255, 255, 0.62)');
+    gradient.addColorStop(0.45, 'rgba(255, 255, 255, 0.24)');
+    gradient.addColorStop(0.75, 'rgba(255, 255, 255, 0.05)');
     gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, w, h);
   });
+}
+
+/** The same "random" numbers every time, so the room always looks the same. */
+function seededRandom(seed) {
+  let state = seed;
+  return () => {
+    state = (state * 16807) % 2147483647;
+    return state / 2147483647;
+  };
+}
+
+function speckle(ctx, w, h, count, colours, random) {
+  for (let i = 0; i < count; i++) {
+    ctx.fillStyle = colours[i % colours.length];
+    const size = 1 + random() * 2;
+    ctx.fillRect(random() * w, random() * h, size, size);
+  }
+}
+
+/** @param {string} rgb such as '255, 200, 150' */
+function softSpot(ctx, x, y, radius, rgb, strength) {
+  const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
+  gradient.addColorStop(0, `rgba(${rgb}, ${strength})`);
+  gradient.addColorStop(1, `rgba(${rgb}, 0)`);
+  ctx.fillStyle = gradient;
+  ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
 }
 
 function line(ctx, x1, y1, x2, y2) {

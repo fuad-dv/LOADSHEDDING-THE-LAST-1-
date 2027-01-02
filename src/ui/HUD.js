@@ -1,15 +1,17 @@
 // In-game overlay: objective, status, interaction prompt and short messages.
 import { POWER_STATUS } from '../data/ending.js';
 import { CHARGING, OBJECTIVE } from '../data/puzzles.js';
+import { ActionButton } from './ActionButton.js';
 import { element } from './dom.js';
 import { InventoryBar } from './InventoryBar.js';
 import { Joystick } from './Joystick.js';
+import { onPress } from './press.js';
 
 // How long a message stays: long enough to read it, and not longer.
 const MESSAGE_SECONDS = { base: 1, perLetter: 0.02, min: 1.6, max: 2.8 };
 
 export class HUD {
-  constructor(root, { onPause, onSelectItem, onStick }) {
+  constructor(root, { onPause, onSelectItem, onUse }) {
     this.element = element(`
       <div class="hud" hidden>
         <div class="objective" data-objective>
@@ -25,7 +27,7 @@ export class HUD {
           <button type="button" class="pause-button" aria-label="বিরতি / Pause" title="Pause (Esc)"><span class="pause-button__icon" aria-hidden="true"></span><span class="pause-button__key" aria-hidden="true">Esc</span></button>
         </div>
         <p class="look-hint" data-look-hint hidden><span lang="bn">ক্লিক করে মাউস দিয়ে চারপাশ দেখো</span> Click to look around with the mouse</p>
-        <span class="aim-dot" data-aim-dot aria-hidden="true" hidden></span>
+        <span class="crosshair" data-crosshair aria-hidden="true"></span>
         <div class="prompt" data-prompt hidden>
           <kbd class="prompt__action">E</kbd><span data-prompt-name></span>
         </div>
@@ -35,6 +37,7 @@ export class HUD {
           <span data-bubble-en></span>
         </div>
         <p class="subtitle" data-subtitle role="status" hidden><span lang="bn" data-subtitle-bn></span> <span data-subtitle-en></span></p>
+        <p class="hint" data-hint-line role="status"><span lang="bn" data-hint-bn></span> <span data-hint-en></span></p>
         <div class="message" data-message role="status">
           <strong data-message-title></strong>
           <span data-message-detail></span>
@@ -60,14 +63,18 @@ export class HUD {
     this.prompt = find('prompt');
     this.promptName = find('prompt-name');
     this.lookHint = find('look-hint');
-    this.aimDot = find('aim-dot');
+    this.crosshair = find('crosshair');
+    this.hint = find('hint-line');
+    this.hintBn = find('hint-bn');
+    this.hintEn = find('hint-en');
     this.message = find('message');
     this.messageTitle = find('message-title');
     this.messageDetail = find('message-detail');
     this.pauseButton = this.element.querySelector('.pause-button');
-    this.pauseButton.addEventListener('click', onPause);
-    this.joystick = new Joystick(this.element, onStick);
+    onPress(this.pauseButton, onPause);
+    this.joystick = new Joystick(this.element);
     this.inventory = new InventoryBar(this.element, { onSelect: onSelectItem });
+    this.actionButton = new ActionButton(this.element, { onPress: onUse });
     root.append(this.element);
     this.reset();
   }
@@ -77,7 +84,6 @@ export class HUD {
   }
 
   hide() {
-    this.joystick.release();
     this.element.hidden = true;
     this.#hideMessage();
   }
@@ -86,6 +92,7 @@ export class HUD {
     this.#hideMessage();
     this.hideBubble();
     this.subtitle.hidden = true;
+    this.crosshair.hidden = false;
   }
 
   /** Film-style text without a box. Stays until the next round. */
@@ -133,28 +140,39 @@ export class HUD {
 
   setPaused(paused) {
     this.element.classList.toggle('is-paused', paused);
-    if (paused) this.joystick.release();
     if (!paused) this.pauseButton.blur(); // so Space or Enter cannot re-trigger it mid-game
   }
 
-  /** Free cursor: explain how to control the camera. Captured: show where the player aims. */
+  /** Free cursor: explain how to control the camera. */
   setMouseCaptured(captured) {
     this.lookHint.hidden = captured;
-    this.aimDot.hidden = !captured;
     this.inventory.setMouseCaptured(captured);
   }
 
-  /** @param {{ name: string } | null} item */
-  setPrompt(item) {
-    this.prompt.hidden = !item;
-    if (item) this.promptName.textContent = item.name;
+  /** @param {string | null} name of the object that the player would use now */
+  setTarget(name) {
+    this.crosshair.classList.toggle('has-target', Boolean(name));
+    this.prompt.hidden = !name;
+    if (name) this.promptName.textContent = name;
+    this.actionButton.setTarget(name);
   }
 
-  /** x and y are fractions of the window, 0 to 1. */
-  movePrompt(x, y) {
-    const left = Math.min(0.88, Math.max(0.12, x)) * window.innerWidth;
-    const top = Math.min(window.innerHeight - 150, Math.max(150, y * window.innerHeight));
-    this.prompt.style.transform = `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px) translate(-50%, calc(-100% - 12px))`;
+  /** Draws the walking stick; null puts it back in its resting place. */
+  showStick(stick) {
+    this.joystick.show(stick);
+  }
+
+  /** The small line at the very bottom; null fades it out. */
+  showHint(hint) {
+    this.hint.classList.toggle('is-visible', hint !== null);
+    if (!hint) return; // keep the text while it fades
+    this.hintBn.textContent = hint.title;
+    this.hintEn.textContent = hint.detail;
+  }
+
+  /** For the ending, when nothing can be used any more. It is back in the next round. */
+  hideCrosshair() {
+    this.crosshair.hidden = true;
   }
 
   get isMessageVisible() {

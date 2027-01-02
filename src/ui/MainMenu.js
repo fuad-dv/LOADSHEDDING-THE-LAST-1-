@@ -20,10 +20,11 @@ export class MainMenu {
             <li><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span> <span lang="bn">হাঁটো</span> Move</li>
             <li><span class="keys"><kbd>Mouse</kbd></span> <span lang="bn">চারপাশ দেখো</span> Look around</li>
             <li><span class="keys"><kbd>E</kbd></span> <span lang="bn">ব্যবহার করো</span> Interact</li>
+            <li><span class="keys"><kbd>1</kbd>–<kbd>9</kbd></span> <span lang="bn">জিনিস বাছো</span> Pick an item</li>
             <li><span class="keys"><kbd>Q</kbd></span> <span lang="bn">মাউস ছাড়ো</span> Free the mouse</li>
             <li><span class="keys"><kbd>Esc</kbd></span> <span lang="bn">বিরতি</span> Pause</li>
           </ul>
-          <p class="touch-note"><span lang="bn">বাঁয়ে জয়স্টিক দিয়ে হাঁটো, স্ক্রিন টেনে চারপাশ দেখো, জিনিসে ট্যাপ করো।</span> Walk with the left stick, drag to look around, tap things to use them.</p>
+          <p class="touch-note"><span lang="bn">নিচে বাঁ কোণে আঙুল টেনে হাঁটো, বাকি স্ক্রিনে টেনে চারপাশ দেখো, জিনিসে ট্যাপ করো বা গোল বোতাম চাপো।</span> Drag in the bottom left corner to walk, anywhere else to look around. Tap things, or press the round button.</p>
         </div>
       </section>
     `);

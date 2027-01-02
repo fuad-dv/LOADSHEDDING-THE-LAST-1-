@@ -86,11 +86,11 @@ export class PuzzleSystem {
     this.#runReminders(delta);
   }
 
-  /** False once an object has nothing left but jokes, so the E key can prefer its neighbours. */
+  /** False for objects that have only jokes (left), so that aiming can prefer their neighbours. */
   isUseful(id) {
     if (ITEMS[id]) return this.#canPickUp(id);
-    const step = LOCKS[id] ?? MOVABLES[id];
-    return !step || !getFlag(step.flag);
+    const steps = [LOCKS[id], MOVABLES[id], CLOSE_UPS[id], ...ITEM_USES.filter((use) => use.target === id)];
+    return steps.some((step) => step && !getFlag(step.flag));
   }
 
   /** Returns null when the code is right, otherwise the message to show on the keypad. */

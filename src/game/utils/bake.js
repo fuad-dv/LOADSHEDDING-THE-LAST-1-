@@ -22,7 +22,8 @@ export function bake(root) {
         continue;
       }
       if (child.isMesh && isPlain(child.material)) {
-        const key = [child.castShadow, child.receiveShadow, child.material.side].join();
+        const { side, flatShading, map } = child.material;
+        const key = [child.castShadow, child.receiveShadow, side, flatShading, map?.uuid].join();
         parts.set(key, [...(parts.get(key) ?? []), child]);
       }
       visit(child);
@@ -33,9 +34,10 @@ export function bake(root) {
   const toRoot = root.matrixWorld.clone().invert();
   for (const meshes of parts.values()) {
     if (meshes.length < 2) continue;
+    const { side, flatShading, map } = meshes[0].material; // smooth parts (flatShading off) stay smooth
     const merged = new THREE.Mesh(
       mergeGeometries(meshes.map((mesh) => colouredCopy(mesh, toRoot))),
-      new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: meshes[0].material.side }),
+      new THREE.MeshLambertMaterial({ vertexColors: true, flatShading, side, map }),
     );
     merged.castShadow = meshes[0].castShadow;
     merged.receiveShadow = meshes[0].receiveShadow;
@@ -50,14 +52,16 @@ export function bake(root) {
 }
 
 // Glowing, see-through and textured materials need their own settings and stay as they are.
+// A texture made for many parts at once, such as the wall plaster, is the exception.
 function isPlain(material) {
-  return material.isMeshLambertMaterial && !material.map && !material.transparent && material.emissive.getHex() === 0;
+  return material.isMeshLambertMaterial && (!material.map || material.map.userData.shared) && !material.transparent && material.emissive.getHex() === 0;
 }
 
 // Each part's colour moves from its material into its corners ("vertex colours").
 function colouredCopy(mesh, toRoot) {
   const geometry = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
   for (const name of Object.keys(geometry.attributes)) {
+    if (name === 'uv' && mesh.material.map) continue;
     if (name !== 'position' && name !== 'normal') geometry.deleteAttribute(name);
   }
   geometry.applyMatrix4(new THREE.Matrix4().multiplyMatrices(toRoot, mesh.matrixWorld));

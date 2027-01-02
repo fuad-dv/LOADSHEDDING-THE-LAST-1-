@@ -1,6 +1,7 @@
 // Over-the-shoulder camera. The mouse turns it around the player; it follows
 // smoothly, and slides closer when a wall, the floor or the ceiling is in the way.
 import * as THREE from 'three';
+import { isTouch } from '../../ui/touchMode.js';
 import { CAMERA, ROOM } from '../config.js';
 
 const MENU_POSITION = new THREE.Vector3(2.55, 1.75, 2.1);
@@ -48,12 +49,12 @@ export class ThirdPersonCamera {
     this.#updateAxes();
   }
 
-  /** @param {THREE.Vector2} mouse movement in pixels since the last frame */
-  rotate(mouse, delta) {
-    if (mouse.x || mouse.y) {
+  /** @param {THREE.Vector2} turn radians to turn since the last frame: x is right, y is down */
+  rotate(turn, delta) {
+    if (turn.x || turn.y) {
       this.mouseIdle = 0;
-      this.targetYaw -= mouse.x * CAMERA.sensitivity;
-      this.targetPitch += mouse.y * CAMERA.sensitivity;
+      this.targetYaw -= turn.x;
+      this.targetPitch += turn.y;
       this.targetPitch = THREE.MathUtils.clamp(this.targetPitch, CAMERA.minPitch, CAMERA.maxPitch);
     } else {
       this.mouseIdle += delta;
@@ -67,7 +68,8 @@ export class ThirdPersonCamera {
 
   update(delta, player, moving, inMenu) {
     this.time += delta;
-    if (moving) this.#driftBehind(player, delta);
+    // Not with fingers: one thumb already turns the camera, so it must not move by itself.
+    if (moving && !isTouch()) this.#driftBehind(player, delta);
 
     const turn = ease(CAMERA.turnSmoothing, delta);
     this.yaw += (this.targetYaw - this.yaw) * turn;

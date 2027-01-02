@@ -1,10 +1,14 @@
-// The last screen: score title, a joke, the numbers, "Play again" and "Share".
+// The last screen: score title, a joke, the numbers, "Play again", "Share" and the feedback form.
 import { RESULT_TEXT, SCORE_TITLES, SHARE } from '../data/ending.js';
-import { CREDITS } from '../data/links.js';
+import { CREDITS, FEEDBACK } from '../data/links.js';
 import { createComingSoon } from './ComingSoon.js';
 import { createCreditsPanel } from './CreditsPanel.js';
 import { Dialog } from './Dialog.js';
+import { fill, openInNewTab } from './dom.js';
 import { share } from './share.js';
+
+const SPEECH_BUBBLE =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v12h-9l-5 4v-4H4z"/><path stroke-linecap="round" d="M8 8.5h8M8 11.8h5"/></svg>';
 
 export class ResultScreen extends Dialog {
   constructor(root, { onPlayAgain }) {
@@ -17,6 +21,7 @@ export class ResultScreen extends Dialog {
       </dl>
       <button type="button" class="button button--primary" data-close></button>
       <button type="button" class="button" data-share></button>
+      <a class="button result__feedback" data-feedback>${SPEECH_BUBBLE}<span data-feedback-text></span><span class="visually-hidden" data-feedback-tab></span></a>
       <p class="result__status" data-status role="status"></p>
     `, { onClose: onPlayAgain });
     this.element.classList.add('result');
@@ -25,6 +30,9 @@ export class ResultScreen extends Dialog {
     this.find('puzzles-label').textContent = RESULT_TEXT.puzzles;
     this.find('close').textContent = RESULT_TEXT.playAgain;
     this.find('share').textContent = RESULT_TEXT.share;
+    fill(this.find('feedback-text'), FEEDBACK);
+    this.find('feedback-tab').textContent = CREDITS.newTab;
+    openInNewTab(this.find('feedback'), FEEDBACK.url);
     this.find('share').addEventListener('click', () => this.#share());
   }
 

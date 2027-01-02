@@ -1,4 +1,4 @@
-// Who made the game and where to find them. Shown by ui/CreditsPanel.js.
+// Who made the game and where to find them. Shown by ui/CreditsPanel.js and ui/ResultScreen.js.
 
 export const CREDITS = {
   madeBy: { bangla: 'বানিয়েছে', english: 'Made by' },
@@ -15,6 +15,13 @@ export const SOCIAL_LINKS = [
   { id: 'linkedin', label: 'LinkedIn', url: 'https://www.linkedin.com/in/fuadhassan23/' },
   { id: 'github', label: 'GitHub', url: 'https://github.com/fuad-dv' },
 ];
+
+/** The form opens from the result screen. */
+export const FEEDBACK = {
+  url: 'https://docs.google.com/forms/d/1aqRTkhCbQdr2LVE_lrYIhfcpsvZ4fsqc8sEqA9AmvFQ/viewform',
+  bangla: 'মতামত দাও',
+  english: 'Give feedback',
+};
 
 export const SUPPORT = {
   url: 'https://www.supportkori.com/netherworldbd',

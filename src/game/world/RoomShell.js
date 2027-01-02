@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { ROOM, WINDOW } from '../config.js';
 import { keepSeparate } from '../utils/bake.js';
 import { box, cylinder, group, hitArea, material, mesh } from '../utils/build.js';
-import { floorTexture, nightViewTexture } from './textures.js';
+import { floorTexture, nightViewTexture, wallTexture } from './textures.js';
 
 const HALF_W = ROOM.width / 2;
 const HALF_D = ROOM.depth / 2;
@@ -18,49 +18,71 @@ const LONG_X = ROOM.width + OVERRUN * 2;
 const LONG_Z = ROOM.depth + OVERRUN + OVERRUN_BACK;
 const MID_Z = (OVERRUN - OVERRUN_BACK) / 2;
 
-/** @returns {{ object: THREE.Group, walls: Record<'back'|'left'|'right'|'front', THREE.Group>, window: object, door: THREE.Group }} */
+/** @returns {{ object: THREE.Group, walls: Record<'back'|'left'|'right'|'front', THREE.Group>, window: object, door: THREE.Group, floorTexture: THREE.Texture }} */
 export function createRoomShell() {
+  const plaster = wallTexture();
+  const floor = createFloor();
   const window = createWindow();
   const door = createDoor();
   const walls = {
-    back: group(createBackWall(), createWallTrim('back'), window.object),
-    left: group(createSideWall('left'), createWallTrim('left'), door),
-    right: group(createSideWall('right'), createWallTrim('right')),
-    front: group(createSideWall('front'), createWallTrim('front')),
+    back: group(createBackWall(plaster), createWallTrim('back', plaster), window.object),
+    left: group(createSideWall('left', plaster), createWallTrim('left', plaster), door),
+    right: group(createSideWall('right', plaster), createWallTrim('right', plaster)),
+    front: group(createSideWall('front', plaster), createWallTrim('front', plaster)),
   };
   Object.values(walls).forEach(keepSeparate); // they fade one by one
-  const object = group(createFloor(), createCeiling(), createNightView(), createMoonBlind(), ...Object.values(walls));
+  for (const [side, wall] of Object.entries(walls)) spreadPlaster(wall, side, plaster);
+  const object = group(floor.object, createCeiling(), createNightView(), createMoonBlind(), ...Object.values(walls));
   object.name = 'room-shell';
-  return { object, walls, window, door };
+  return { object, walls, window, door, floorTexture: floor.texture };
 }
 
 function createFloor() {
   const slab = box([LONG_X, 0.24, LONG_Z], material('#5a3030'), [0, -0.13, MID_Z], { cast: false });
+  const texture = floorTexture();
   const surface = mesh(
     new THREE.PlaneGeometry(ROOM.width, ROOM.depth),
-    new THREE.MeshLambertMaterial({ map: floorTexture() }),
+    new THREE.MeshLambertMaterial({ map: texture }),
     [0, 0, 0],
     { cast: false },
   );
   surface.rotation.x = -Math.PI / 2;
-  return group(slab, surface);
+  return { object: group(slab, surface), texture };
+}
+
+/**
+ * Stretches the plaster picture once over each wall, from corner to corner and from floor to
+ * ceiling. Parts beyond the corners repeat its dark edge.
+ */
+function spreadPlaster(wall, side, plaster) {
+  const point = new THREE.Vector3();
+  const alongX = side === 'back' || side === 'front';
+  wall.updateMatrixWorld(true);
+  wall.traverse((part) => {
+    if (part.material?.map !== plaster) return;
+    const { position, uv } = part.geometry.attributes;
+    for (let i = 0; i < position.count; i++) {
+      point.fromBufferAttribute(position, i).applyMatrix4(part.matrixWorld);
+      uv.setXY(i, alongX ? point.x / ROOM.width + 0.5 : point.z / ROOM.depth + 0.5, point.y / ROOM.height);
+    }
+  });
 }
 
 const WALL_PAINT = '#8fc4b4';
 
 // Back wall: a real opening for the window so moonlight can pass through it.
-function createBackWall() {
+function createBackWall(plaster) {
   const outline = new THREE.Shape();
   rectangle(outline, -LONG_X / 2, 0, LONG_X / 2, ROOM.height);
   const opening = new THREE.Path();
   rectangle(opening, WINDOW.x - WINDOW.width / 2, WINDOW.bottom, WINDOW.x + WINDOW.width / 2, WINDOW.top);
   outline.holes.push(opening);
   const geometry = new THREE.ExtrudeGeometry(outline, { depth: T, bevelEnabled: false });
-  return mesh(geometry, material(WALL_PAINT), [0, 0, -HALF_D - T]);
+  return mesh(geometry, material(WALL_PAINT, { map: plaster }), [0, 0, -HALF_D - T]);
 }
 
-function createSideWall(side) {
-  const paint = material(WALL_PAINT);
+function createSideWall(side, plaster) {
+  const paint = material(WALL_PAINT, { map: plaster });
   const y = ROOM.height / 2;
   if (side === 'left') return box([T, ROOM.height, LONG_Z], paint, [-HALF_W - T / 2, y, MID_Z]);
   if (side === 'right') return box([T, ROOM.height, LONG_Z], paint, [HALF_W + T / 2, y, MID_Z]);
@@ -68,14 +90,14 @@ function createSideWall(side) {
 }
 
 // Two-tone paint with a dividing strip, as in most rented rooms.
-function createWallTrim(side) {
+function createWallTrim(side, map) {
   const alongX = side === 'back' || side === 'front';
   const length = alongX ? LONG_X : LONG_Z;
   const flat = { cast: false };
   const trim = group(
-    box([length, 0.86, 0.02], material('#2f7d78'), [0, 0.43, 0.01], flat),
-    box([length, 0.035, 0.035], material('#f0dfb8'), [0, 0.875, 0.015], flat),
-    box([length, 0.05, 0.03], material('#5b3a2b'), [0, 0.025, 0.025], flat), // skirting
+    box([length, 0.86, 0.02], material('#2f7d78', { map }), [0, 0.43, 0.01], flat),
+    box([length, 0.035, 0.035], material('#f0dfb8', { map }), [0, 0.875, 0.015], flat),
+    box([length, 0.05, 0.03], material('#5b3a2b', { map }), [0, 0.025, 0.025], flat), // skirting
   );
   placeOnWall(trim, side, alongX ? 0 : MID_Z);
   return trim;

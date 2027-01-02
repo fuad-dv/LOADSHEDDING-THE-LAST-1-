@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 
 /**
+ * `flatShading: false` in the options gives round shapes instead of visible facets.
  * Lambert: the simplest material that still reacts to light. The realistic "Standard" one
  * took about twice as long per pixel, and low-poly models hardly look different.
  */

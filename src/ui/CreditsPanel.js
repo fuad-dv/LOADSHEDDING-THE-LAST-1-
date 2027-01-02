@@ -1,6 +1,6 @@
 // "Made by", social links and the support link. Used by the main menu and the result screen.
 import { CREDITS, SOCIAL_LINKS, SUPPORT } from '../data/links.js';
-import { element } from './dom.js';
+import { element, fill, openInNewTab } from './dom.js';
 
 // Logos as inline SVG: nothing to download, and they take the colour of the text.
 const ICONS = {
@@ -41,18 +41,4 @@ export function createCreditsPanel(intro) {
   openInNewTab(find('support'), SUPPORT.url);
   fill(find('note'), SUPPORT.note);
   return panel;
-}
-
-// "Bangla · English", with the Bangla part marked for screen readers.
-function fill(target, { bangla, english }) {
-  const part = document.createElement('span');
-  part.lang = 'bn';
-  part.textContent = bangla;
-  target.replaceChildren(part, ` · ${english}`);
-}
-
-function openInNewTab(link, url) {
-  link.href = url;
-  link.target = '_blank';
-  link.rel = 'noopener noreferrer'; // the other site learns nothing about this page
 }

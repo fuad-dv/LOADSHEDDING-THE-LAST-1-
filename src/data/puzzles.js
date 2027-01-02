@@ -41,7 +41,8 @@ export const OBJECT_NAMES = {
 /**
  * Objects the player can carry. The icon is shown in the inventory bar.
  * Optional: `needs` is a flag that must be set before it can be picked up, `flag` is set
- * by picking it up, and `message` is shown then.
+ * by picking it up, and `message` is shown then. `roomName` replaces its name while it still
+ * lies in the room, so the name does not give a secret away.
  */
 export const ITEMS = {
   // `new URL(...)` lets Vite find the file and give it the right address in the final build.
@@ -49,6 +50,7 @@ export const ITEMS = {
   pen: { icon: new URL('../assets/icons/pen.svg', import.meta.url).href },
   screwdriver: {
     icon: new URL('../assets/icons/screwdriver.svg', import.meta.url).href,
+    roomName: 'ট্রফি · Trophy',
     needs: 'candleLit',
     flag: 'screwdriverFound',
     message: { title: 'ট্রফির ভিতরে স্ক্রু ড্রাইভার!', detail: 'A screwdriver in the trophy. Abbu, we need to talk.' },
@@ -96,6 +98,9 @@ export const OBJECTIVE = {
 // ---- Puzzle 1: drawer -> matchbox -> candle ----
 // A message is { title, detail }: Bangla on top, English below.
 
+/** Shown when the player taps something out of reach. */
+export const TOO_FAR = { title: 'একটু কাছে যাও', detail: 'Step a bit closer' };
+
 /**
  * The exam routine on the wall. The circled exam has no room of its own: it shows the code
  * of its `lock`, which the game state picks anew for every round.
@@ -113,9 +118,13 @@ export const EXAM_ROUTINE = {
   note: 'বাঁচাও! HELP!', // scribbled at the bottom in red
 };
 
-/** Objects that open a large picture when tapped. `describe` is for screen readers. */
+/**
+ * Objects that open a large picture when used. `describe` is for screen readers. Once `flag`
+ * is set the puzzles no longer need the picture, and aiming prefers other objects.
+ */
 export const CLOSE_UPS = {
   'exam-routine': {
+    flag: 'drawerUnlocked',
     title: 'পরীক্ষার রুটিন · Exam routine',
     describe: (codes) =>
       EXAM_ROUTINE.rows
@@ -304,12 +313,6 @@ export const WRONG_ITEM = {
     'exam-routine': { title: 'ছবি তুললে চার্জ শেষ', detail: 'One photo and the battery is gone.' },
   },
 };
-
-/** Objects that are only there for fun. Anything else nearby gets the E key first. */
-export const EXTRAS = [
-  'bed', 'pillow', 'trunk', 'door', 'gamcha', 'chair', 'cricket-poster', 'cricket-bat', 'football', 'calendar',
-  'wall-clock', 'water-bottle', 'notebook', 'tea-cup', 'radio', 'muri-tin', 'plant', 'hand-fan',
-];
 
 /**
  * Tapping an object with empty hands. Once `flag` is set, `after` replaces `before`.

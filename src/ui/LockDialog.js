@@ -1,6 +1,7 @@
 // Keypad for a code lock. Works with taps, clicks and the number keys.
 import { Dialog } from './Dialog.js';
 import { element } from './dom.js';
+import { onPress } from './press.js';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'back', '0'];
 
@@ -25,13 +26,15 @@ export class LockDialog extends Dialog {
       const button = element('<button type="button" class="button lock__key"></button>');
       button.textContent = key === 'back' ? '⌫' : key;
       if (key === 'back') button.setAttribute('aria-label', 'মুছো / Delete');
-      button.addEventListener('click', () => this.#press(key));
+      onPress(button, () => this.#press(key));
       this.find('keys').append(button);
     }
     this.element.addEventListener('keydown', (event) => {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
-      if (/^[0-9]$/.test(event.key)) this.#press(event.key);
-      if (event.key === 'Backspace') this.#press('back');
+      const key = event.key === 'Backspace' ? 'back' : event.key;
+      if (!KEYS.includes(key)) return;
+      event.preventDefault(); // tells InputSystem that this digit is not for the inventory
+      this.#press(key);
     });
   }
 

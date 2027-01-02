@@ -4,7 +4,7 @@ import { PLAYER } from '../config.js';
 import { bake, keepSeparate } from '../utils/bake.js';
 import { box, cylinder, group, material, mesh } from '../utils/build.js';
 import { disposeObject } from '../utils/dispose.js';
-import { lungiTexture } from '../world/textures.js';
+import { lungiTexture, softDotTexture } from '../world/textures.js';
 
 export class Player {
   constructor() {
@@ -80,10 +80,13 @@ export class Player {
   }
 
   #buildBody() {
-    const skin = material('#cf8d5e');
-    const vest = material('#f6f2e6');
-    const hair = material('#2a2530');
-    const sandal = material('#7a3b2a');
+    // The player is always close to the camera, so it gets round shapes instead of facets.
+    // All parts are smooth: one kind of material per body part means one draw call.
+    const smooth = (colour) => material(colour, { flatShading: false });
+    const skin = smooth('#cf8d5e');
+    const vest = smooth('#f6f2e6');
+    const hair = smooth('#2a2530');
+    const sandal = smooth('#7a3b2a');
     const lungiCloth = new THREE.MeshLambertMaterial({ map: lungiTexture() });
 
     this.legs = [-0.09, 0.09].map((x) => {
@@ -98,16 +101,16 @@ export class Player {
     this.lungi = cylinder(0.17, 0.235, 0.46, 12, lungiCloth, [0, 0.42, 0]);
     this.lungi.scale.z = 0.82;
 
-    const torso = cylinder(0.19, 0.165, 0.36, 10, vest, [0, 0.81, 0]);
+    const torso = cylinder(0.19, 0.165, 0.36, 18, vest, [0, 0.81, 0]);
     torso.scale.z = 0.72;
     const knot = mesh(new THREE.SphereGeometry(0.045, 6, 5), lungiCloth, [0, 0.64, 0.135]);
-    const neck = cylinder(0.055, 0.06, 0.09, 7, skin, [0, 1.02, 0]);
+    const neck = cylinder(0.055, 0.06, 0.09, 10, skin, [0, 1.02, 0]);
 
     this.arms = [-1, 1].map((side) => {
       const arm = group(
-        mesh(new THREE.SphereGeometry(0.062, 7, 6), skin),
-        cylinder(0.045, 0.038, 0.34, 7, skin, [0, -0.18, 0]),
-        mesh(new THREE.SphereGeometry(0.048, 7, 6), skin, [0, -0.37, 0]),
+        mesh(new THREE.SphereGeometry(0.062, 12, 8), skin),
+        cylinder(0.045, 0.038, 0.34, 10, skin, [0, -0.18, 0]),
+        mesh(new THREE.SphereGeometry(0.048, 10, 8), skin, [0, -0.37, 0]),
       );
       arm.position.set(side * 0.225, 0.94, 0);
       arm.rotation.z = side * 0.14;
@@ -122,13 +125,14 @@ export class Player {
     // These move on their own; the small parts within each of them are merged.
     for (const part of [...this.legs, ...this.arms, this.lungi, this.upper, this.head]) keepSeparate(part);
     bake(this.object);
+    this.object.add(createSoftShadow());
   }
 
   #buildHead(skin, hair) {
-    const dark = material('#17151c');
-    const head = group(mesh(new THREE.IcosahedronGeometry(0.195, 2), skin));
+    const dark = material('#17151c', { flatShading: false });
+    const head = group(mesh(new THREE.SphereGeometry(0.195, 20, 14), skin));
 
-    const cap = mesh(new THREE.SphereGeometry(0.212, 10, 7, 0, Math.PI * 2, 0, Math.PI * 0.52), hair, [0, 0.03, -0.022]);
+    const cap = mesh(new THREE.SphereGeometry(0.212, 28, 10, 0, Math.PI * 2, 0, Math.PI * 0.52), hair, [0, 0.03, -0.022]);
     cap.rotation.x = -0.28;
     head.add(cap);
     for (const [x, y, z, tilt] of [[-0.09, 0.19, 0.1, 0.5], [0.02, 0.215, 0.1, 0.1], [0.11, 0.18, 0.09, -0.5]]) {
@@ -150,4 +154,15 @@ export class Player {
     head.add(mouth);
     return head;
   }
+}
+
+/** Dark round spot under the feet. It ties the player to the floor where no light makes a shadow. */
+function createSoftShadow() {
+  const spot = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.95, 0.95),
+    new THREE.MeshBasicMaterial({ map: softDotTexture(), color: '#05060f', transparent: true, opacity: 0.6, depthWrite: false }),
+  );
+  spot.rotation.x = -Math.PI / 2;
+  spot.position.y = 0.018; // just above the floor mat
+  return spot;
 }

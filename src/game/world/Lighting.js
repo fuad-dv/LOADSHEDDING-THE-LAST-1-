@@ -42,6 +42,7 @@ export function createLighting(moonShadow) {
 
   return {
     object: lighting,
+    pointInBeam,
     /** @param {'dark' | 'candle' | 'power'} name */
     setLevel(name) {
       const level = LEVELS[name];
@@ -51,6 +52,14 @@ export function createLighting(moonShadow) {
       fill.intensity = level.fill;
     },
   };
+}
+
+/** A point inside the beam of moonlight. All three numbers go from 0 to 1; `along` from window to floor. */
+function pointInBeam(across, up, along) {
+  const { x, width, bottom, top } = WINDOW;
+  const y = bottom + (top - bottom) * up;
+  const start = new THREE.Vector3(x + (across - 0.5) * width, y, -ROOM.depth / 2);
+  return start.addScaledVector(MOON_DIRECTION, (along * y) / -MOON_DIRECTION.y);
 }
 
 /** Faint visible beam from the window to the patch of moonlight on the floor. */

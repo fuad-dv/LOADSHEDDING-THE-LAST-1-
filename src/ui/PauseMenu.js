@@ -1,5 +1,6 @@
 // Pause dialog: resume, restart, or leave to the start screen.
 import { element } from './dom.js';
+import { onPress } from './press.js';
 
 export class PauseMenu {
   constructor(root, { onResume, onRestart, onQuit }) {
@@ -15,9 +16,9 @@ export class PauseMenu {
         <button type="button" class="button" data-quit><span lang="bn">মেনুতে ফিরি</span> Main menu</button>
       </dialog>
     `);
-    this.element.querySelector('[data-resume]').addEventListener('click', onResume);
-    this.element.querySelector('[data-restart]').addEventListener('click', onRestart);
-    this.element.querySelector('[data-quit]').addEventListener('click', onQuit);
+    onPress(this.element.querySelector('[data-resume]'), onResume);
+    onPress(this.element.querySelector('[data-restart]'), onRestart);
+    onPress(this.element.querySelector('[data-quit]'), onQuit);
     // Esc is handled by InputSystem; stop the dialog from also closing itself.
     this.element.addEventListener('cancel', (event) => event.preventDefault());
     // If the browser closes it anyway (such as Android's back gesture), carry on playing.

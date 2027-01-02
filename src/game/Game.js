@@ -1,15 +1,17 @@
 // Owns the renderer, the main loop and the game state, and connects the modules.
 import * as THREE from 'three';
-import { MAX_DELTA, MIN_FRAME_MS, QUALITY, SHADOW_MS } from './config.js';
+import { MAX_DELTA, MIN_FRAME_MS, SHADOW_MS, SLOW_SHADOW_MS } from './config.js';
+import { chooseQuality } from './quality.js';
 import { Bedroom } from './world/Bedroom.js';
 import { Mosquitoes } from './world/Mosquitoes.js';
 import { Player } from './entities/Player.js';
 import { AdaptiveResolution } from './systems/AdaptiveResolution.js';
 import { CollisionSystem } from './systems/CollisionSystem.js';
 import { InputSystem } from './systems/InputSystem.js';
-import { InteractionSystem } from './systems/InteractionSystem.js';
+import { Highlighter } from './systems/Highlighter.js';
 import { OcclusionSystem } from './systems/OcclusionSystem.js';
 import { PointerPicker } from './systems/PointerPicker.js';
+import { TargetSystem } from './systems/TargetSystem.js';
 import { ThirdPersonCamera } from './systems/ThirdPersonCamera.js';
 import { MainMenu } from '../ui/MainMenu.js';
 import { PauseMenu } from '../ui/PauseMenu.js';
@@ -17,11 +19,11 @@ import { HUD } from '../ui/HUD.js';
 import { LockDialog } from '../ui/LockDialog.js';
 import { CloseUpDialog } from '../ui/CloseUpDialog.js';
 import { ResultScreen } from '../ui/ResultScreen.js';
-import { isTouch } from '../ui/touchMode.js';
 import { PUZZLE_FLAGS } from '../data/ending.js';
-import { CLOSE_UPS, EXTRAS, LOCKS, OBJECT_NAMES } from '../data/puzzles.js';
+import { CLOSE_UPS, ITEMS, LOCKS, OBJECT_NAMES, TOO_FAR } from '../data/puzzles.js';
 import { gameState, getFlag, onBatteryChange, onFlagChange, onItemsChange, resetGameState, selectItem, setFlag } from '../systems/gameState.js';
 import { PuzzleSystem } from '../systems/puzzleSystem.js';
+import { HintSystem } from '../systems/hintSystem.js';
 import { EndingSequence } from '../systems/endingSequence.js';
 import { Sound } from '../systems/sound.js';
 
@@ -37,25 +39,26 @@ export class Game {
     this.lookInput = new THREE.Vector2();
     this.moveInput = new THREE.Vector2();
     this.moveDirection = new THREE.Vector3();
-    this.screenPoint = new THREE.Vector3();
     this.listeners = new AbortController();
 
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    const quality = chooseQuality();
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: quality.antialias, powerPreference: 'high-performance' });
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.shadowMap.autoUpdate = false; // see #updateShadows
     this.shadowsUntil = 2;
     this.lastShadow = 0;
+    this.shadowMs = SHADOW_MS;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.15;
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color('#0a1226');
 
-    const quality = isTouch() ? QUALITY.phone : QUALITY.computer;
     this.resolution = new AdaptiveResolution(
       { start: Math.min(window.devicePixelRatio, quality.pixelRatio), min: quality.minPixelRatio },
       () => this.#resize(),
+      () => (this.shadowMs = SLOW_SHADOW_MS),
     );
     this.bedroom = new Bedroom(quality);
     this.player = new Player();
@@ -68,11 +71,17 @@ export class Game {
     this.collision = new CollisionSystem(this.bedroom.colliders);
     this.input = new InputSystem(canvas, {
       onAction: (action) => this.#onAction(action),
+      onNumber: (number) => this.#selectSlot(number),
       onCaptureChange: (captured) => this.#onMouseCapture(captured),
+      onStick: (stick) => this.hud.showStick(stick),
     });
 
     this.menu = new MainMenu(uiRoot, { onStart: () => this.play() });
-    this.hud = new HUD(uiRoot, { onPause: () => this.pause(), onSelectItem: (id) => !this.ending.running && this.puzzles.tapHeldItem(id), onStick: (x, y) => this.input.setStick(x, y) });
+    this.hud = new HUD(uiRoot, {
+      onPause: () => this.pause(),
+      onSelectItem: (id) => this.#selectItem(id),
+      onUse: () => this.#useTarget(), // the same as the E key
+    });
     this.pauseMenu = new PauseMenu(uiRoot, {
       onResume: () => this.resume(),
       onRestart: () => this.play(),
@@ -96,14 +105,26 @@ export class Game {
       playSound: (name) => this.sound.play(name),
     });
 
+    this.hints = new HintSystem({
+      show: (hint) => this.hud.showHint(hint),
+      isMessageVisible: () => this.hud.isMessageVisible,
+    });
+
     this.resultScreen = new ResultScreen(uiRoot, { onPlayAgain: () => this.play() });
     this.ending = new EndingSequence({
       onStart: () => this.#startEnding(),
       onStep: (step) => this.#playEndingStep(step),
     });
 
-    this.interaction = new InteractionSystem((item) => this.hud.setPrompt(item));
-    this.#registerInteractables();
+    this.highlighter = new Highlighter();
+    this.targets = new TargetSystem(this.view.camera, this.bedroom.object, {
+      isUseful: (id) => this.puzzles.isUseful(id),
+      onChange: (target) => {
+        this.highlighter.show(target?.object ?? null);
+        this.hud.setTarget(target && (ITEMS[target.id]?.roomName ?? OBJECT_NAMES[target.id]));
+      },
+    });
+    this.#registerActions();
 
     // Picked-up items leave the room; a restart brings them back.
     this.stopItemSync = onItemsChange(() => this.bedroom.setCollected(gameState.items));
@@ -111,8 +132,8 @@ export class Game {
     this.stopBatterySync = onBatteryChange((percent) => this.hud.showBattery(percent));
 
     this.picker = new PointerPicker(canvas, this.view.camera, this.bedroom.object, {
-      onHover: (id) => id && console.log(`[hover] ${id}: ${OBJECT_NAMES[id]}`),
-      onTap: (id) => this.#use(id),
+      onTap: (id) => this.#tap(id),
+      onAimedClick: () => this.#useTarget(),
     });
 
     const { signal } = this.listeners;
@@ -140,6 +161,7 @@ export class Game {
     this.bedroom.reset();
     this.mosquitoes.setActive(false, true);
     this.puzzles.reset();
+    this.hints.reset();
     this.fanSwitchOn = true;
     this.hud.reset();
     this.#showProgress();
@@ -155,6 +177,7 @@ export class Game {
     this.picker.setEnabled(false);
     this.input.releaseMouse();
     this.hud.setPaused(true);
+    this.hints.hide();
     this.sound.pause();
     this.pauseMenu.show();
     this.#runLoop(false); // no GPU work while paused
@@ -170,7 +193,7 @@ export class Game {
     this.ending.reset();
     this.input.setEnabled(false);
     this.picker.setEnabled(false);
-    this.interaction.clear();
+    this.targets.clear();
     this.pauseMenu.hide();
     this.hud.hide();
     this.player.reset();
@@ -189,6 +212,7 @@ export class Game {
     this.stopBatterySync();
     this.input.dispose();
     this.picker.dispose();
+    this.highlighter.dispose();
     this.menu.dispose();
     this.pauseMenu.dispose();
     this.lockDialog.dispose();
@@ -230,6 +254,8 @@ export class Game {
     this.input.setEnabled(false);
     this.picker.setEnabled(false);
     this.input.releaseMouse();
+    this.targets.clear();
+    this.hints.hide();
     dialog.open(...content);
   }
 
@@ -243,7 +269,9 @@ export class Game {
   /** The player can still walk and look around, but the puzzles are over. */
   #startEnding() {
     this.picker.setEnabled(false);
-    this.interaction.clear();
+    this.targets.clear();
+    this.hints.hide();
+    this.hud.hideCrosshair(); // nothing left to aim at
     selectItem(null);
   }
 
@@ -271,13 +299,41 @@ export class Game {
     });
   }
 
-  /** Tapping an object and pressing E next to it both end up here. */
-  #use(id) {
-    if (!this.puzzles.use(id)) this.actions[id]?.();
+  /** E, the round button and a click with a captured mouse. */
+  #useTarget() {
+    if (this.#canAct && this.targets.current) this.#use(this.targets.current.id);
   }
 
-  #registerInteractables() {
-    const { anchors, fanSwitch } = this.bedroom;
+  /** A finger or a free cursor pressed this exact object. */
+  #tap(id) {
+    if (this.targets.isInReach(id, this.player.position)) this.#use(id);
+    else this.hud.showMessage(TOO_FAR);
+  }
+
+  /** Every way of using an object ends up here. */
+  #use(id) {
+    if (!this.puzzles.use(id)) this.actions[id]?.();
+    // Look again at once: the object may be gone now, such as an item that was picked up.
+    if (this.#canAct) this.targets.update(this.player.position, true);
+  }
+
+  /** `number` counts the slots of the inventory bar from 1. */
+  #selectSlot(number) {
+    const id = gameState.items[number - 1];
+    if (id && this.#canAct) this.#selectItem(id);
+  }
+
+  #selectItem(id) {
+    if (!this.ending.running) this.puzzles.tapHeldItem(id);
+  }
+
+  /** During the ending the player can only walk and look. */
+  get #canAct() {
+    return this.state === State.PLAYING && !this.ending.running;
+  }
+
+  #registerActions() {
+    const { fanSwitch } = this.bedroom;
 
     // Objects that do something of their own when no puzzle rule applies.
     this.actions = {
@@ -287,31 +343,10 @@ export class Game {
         this.hud.showMessage({ title: 'কারেন্ট নাই!', detail: `Switch ${this.fanSwitchOn ? 'on' : 'off'}. The fan does not care.` });
       },
     };
-
-    // Where the E key works. Tapping works on every interactive object, from any distance.
-    const reachable = [
-      ['phone', anchors.phone, 1.1],
-      ['desk-books', anchors.books, 1.1],
-      ['power-bank', anchors.backpack, 0.9], // before the backpack: same place, first one wins
-      ['backpack', anchors.backpack, 0.9],
-      ['window', anchors.window, 1.2],
-      ['screwdriver', anchors.screwdriver, 1.3],
-      ['mosquito-coil', anchors.coil, 1.3],
-      ['candle', anchors.candle, 0.85],
-      ['fan-switch', anchors.fanSwitch, 0.8],
-      ['desk-drawer', anchors.drawer, 0.8],
-      ['exam-routine', anchors.examRoutine, 0.9],
-    ];
-    for (const [id, position, radius] of reachable) {
-      this.interaction.add({ id, name: OBJECT_NAMES[id], position, radius, onInteract: () => this.#use(id), isActive: () => this.puzzles.isUseful(id) });
-    }
-    for (const id of EXTRAS) {
-      this.interaction.add({ id, name: OBJECT_NAMES[id], position: this.bedroom.positions[id], radius: 1, onInteract: () => this.#use(id), extra: true });
-    }
   }
 
   #onAction(action) {
-    if (action === 'interact' && this.state === State.PLAYING) this.interaction.interact();
+    if (action === 'interact') this.#useTarget();
     if (action === 'cursor' && this.state === State.PLAYING) this.#toggleCursor();
     if (action === 'pause') {
       // Esc frees the mouse first, which already paused the game. Some browsers also
@@ -374,9 +409,9 @@ export class Game {
       this.puzzles.update(delta);
       this.ending.update(delta);
     }
-    if (playing && !this.ending.running) {
-      this.interaction.update(this.player.position);
-      this.picker.update();
+    if (this.#canAct) {
+      this.targets.update(this.player.position);
+      this.hints.update(delta);
     }
     this.#updateShadows(now);
     this.#render();
@@ -385,23 +420,13 @@ export class Game {
   // Redrawing shadows was two thirds of all draw calls, and mostly nothing had moved.
   #updateShadows(now) {
     if (this.player.velocity.lengthSq() > 0.0001) this.shadowsUntil = Math.max(this.shadowsUntil, this.elapsed + 0.2);
-    if (this.elapsed > this.shadowsUntil || now - this.lastShadow < SHADOW_MS) return;
+    if (this.elapsed > this.shadowsUntil || now - this.lastShadow < this.shadowMs) return;
     this.lastShadow = now;
     this.renderer.shadowMap.needsUpdate = true; // three.js resets this after one frame
   }
 
   #render() {
-    const { camera } = this.view;
-    this.renderer.render(this.scene, camera);
-    const { focused } = this.interaction;
-    if (!focused) return;
-    this.screenPoint.copy(focused.position).applyMatrix4(camera.matrixWorldInverse);
-    if (this.screenPoint.z > -0.1) {
-      this.hud.movePrompt(0.5, 1); // usable, but behind the camera: park the prompt low
-      return;
-    }
-    this.screenPoint.applyMatrix4(camera.projectionMatrix);
-    this.hud.movePrompt((this.screenPoint.x + 1) / 2, (1 - this.screenPoint.y) / 2);
+    this.renderer.render(this.scene, this.view.camera);
   }
 
   #resize() {

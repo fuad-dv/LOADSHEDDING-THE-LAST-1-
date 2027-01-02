@@ -1,5 +1,5 @@
-// Assembles the bedroom: places every object, and describes to the rest of the
-// game what is solid (`colliders`) and where the usable things are (`anchors`).
+// Assembles the bedroom: places every object, and tells the rest of the
+// game what is solid (`colliders`).
 import * as THREE from 'three';
 import { PLAYER, ROOM, WINDOW } from '../config.js';
 import { bake } from '../utils/bake.js';
@@ -8,6 +8,8 @@ import { createRoomShell, placeOnWall } from './RoomShell.js';
 import { createLighting } from './Lighting.js';
 import * as furniture from './furniture.js';
 import * as props from './props.js';
+import { createDust } from './Dust.js';
+import { shadeFloor } from './textures.js';
 
 const BACK = -ROOM.depth / 2;
 const LEFT = -ROOM.width / 2;
@@ -18,15 +20,13 @@ const TUBE_BLINKS = [0.12, 0.45, 0.58, 0.95];
 const PHONE_LIGHT = { hidden: 0.4, visible: 0.5, taken: 0 }; // a little leaks out from under the books
 
 export class Bedroom {
-  /** @param {{ moonShadow: number, candleShadow: boolean }} quality */
+  /** @param {{ moonShadow: number, candleShadow: boolean, dust: boolean }} quality */
   constructor(quality) {
     this.object = new THREE.Group();
     this.object.name = 'bedroom';
 
     /** Solid furniture as floor rectangles: { minX, maxX, minZ, maxZ } */
     this.colliders = [];
-    /** World positions of interactable objects. */
-    this.anchors = {};
     /** Objects the player can carry away: id -> object. */
     this.items = new Map();
     /** Pictures the player can look at up close: id -> canvas. */
@@ -46,14 +46,17 @@ export class Bedroom {
     this.window = shell.window;
     this.#interactive(this.window.usable, 'window');
     this.#interactive(shell.door, 'door');
-    this.anchors.window = new THREE.Vector3(WINDOW.x, 1.5, BACK);
     for (const [wall, object] of Object.entries(shell.walls)) this.fadeables.push({ object, wall, isWall: true });
     this.#placeFurniture();
     this.#placeDecor();
     this.#placeInteractables();
+    shadeFloor(shell.floorTexture, this.colliders);
+    if (quality.dust) {
+      this.dust = createDust(this.lighting.pointInBeam);
+      this.object.add(this.dust.object);
+    }
     this.candle.light.castShadow = quality.candleShadow;
     this.object.updateMatrixWorld(true);
-    this.#locateObjects();
     // Every model separately, because each one can fade, glow or disappear on its own.
     for (const model of this.object.children) bake(model);
     this.object.updateMatrixWorld(true);
@@ -64,6 +67,7 @@ export class Bedroom {
     this.coil.update(time);
     this.window.update(time);
     this.fan.update(time);
+    if (this.dust) this.dust.update(time);
     if (this.power) this.powerSeconds += time - this.lastTime;
     this.lastTime = time;
     this.#updateLight();
@@ -117,15 +121,6 @@ export class Bedroom {
     disposeObject(this.object);
   }
 
-  /** Where each interactive object is, by id, for the E key. */
-  #locateObjects() {
-    this.positions = {};
-    this.object.traverse((object) => {
-      if (!object.userData.interactive) return;
-      this.positions[object.userData.id] = new THREE.Box3().setFromObject(object).getCenter(new THREE.Vector3());
-    });
-  }
-
   #setCandle(lit) {
     this.candleLit = lit;
     this.candle.setLit(lit);
@@ -136,6 +131,7 @@ export class Bedroom {
     const switches = TUBE_BLINKS.filter((moment) => this.powerSeconds >= moment).length;
     const tubeOn = this.power && switches % 2 === 0;
     this.tube.setOn(tubeOn);
+    if (this.dust) this.dust.object.visible = !this.power; // too bright to see dust
     this.lighting.setLevel(tubeOn ? 'power' : this.candleLit ? 'candle' : 'dark');
   }
 
@@ -158,7 +154,7 @@ export class Bedroom {
     return object;
   }
 
-  /** Marks an object so PointerPicker can highlight it. Names are in data/puzzles.js. */
+  /** Marks an object so the player can aim at it and use it. Names are in data/puzzles.js. */
   #interactive(object, id) {
     object.userData.interactive = true;
     object.userData.id = id;
@@ -233,13 +229,11 @@ export class Bedroom {
     this.#interactive(this.#hang(this.tube.object, 'right', 0.2, 2.35), 'tube-light');
     this.routine = props.createExamRoutine();
     this.#interactive(this.#hang(this.routine.object, 'right', -1.1, 1.6), 'exam-routine');
-    this.anchors.examRoutine = this.routine.object.position.clone();
     this.pictures['exam-routine'] = this.routine.picture;
 
     this.coil = props.createMosquitoCoil();
     this.coil.object.scale.setScalar(0.62);
     this.#interactive(this.#place(this.coil.object, 2.08, SHELF_TOP, BACK + 0.12), 'mosquito-coil');
-    this.anchors.coil = this.coil.object.position.clone();
   }
 
   #placeInteractables() {
@@ -255,23 +249,15 @@ export class Bedroom {
     this.#solid(2.7, 0.1, 0.32, 0.38);
     this.powerBank = props.createPowerBank();
     this.#carryable(this.#place(this.powerBank, 2.7, 0.2, 0.1, -1.2), 'power-bank');
-    this.anchors.backpack = new THREE.Vector3(2.7, 0.5, 0.1);
 
     // In the trophy at the right end of the shelf.
     this.#carryable(this.#place(props.createScrewdriver(), 2.31, SHELF_TOP + 0.24, BACK + 0.12), 'screwdriver');
-    this.anchors.screwdriver = new THREE.Vector3(2.25, 1.95, BACK + 0.35);
 
     this.candle = props.createCandle();
     this.#interactive(this.#place(this.candle.object, -1.33, 0.465, BACK + 0.32), 'candle');
 
     this.fanSwitch = props.createFanSwitch();
     this.#interactive(this.#hang(this.fanSwitch.object, 'left', 0.85, 1.3), 'fan-switch');
-
-    this.anchors.phone = this.phone.object.position.clone();
-    this.anchors.books = this.books.object.position.clone();
-    this.anchors.candle = this.candle.object.position.clone().add(new THREE.Vector3(0, 0.3, 0));
-    this.anchors.fanSwitch = this.fanSwitch.object.position.clone();
-    this.anchors.drawer = new THREE.Vector3(2.03, 0.7, BACK + 0.75);
   }
 
   /**

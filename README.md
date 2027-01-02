@@ -2,6 +2,8 @@
 
 <h1><img src="docs/banner.webp" alt="LOADSHEDDING: THE LAST 1% - বিদ্যুৎ নাই, চার্জ নাই, শান্তি নাই!" width="100%"></h1>
 
+<h2><a href="https://loadshedding-the-last-1.vercel.app/">▶ এখনই খেলো · Play now</a></h2>
+
 *No current, no charge, no peace!*
 
 A short, funny 3D puzzle game about a Bangladeshi student, a summer-night power cut and a phone at 1%.<br>
@@ -55,6 +57,7 @@ It is a comedy: no ghosts, no jump scares. The scariest thing in the house is Am
 - **A new drawer code in every round**, so last time's answer won't help.
 - **Bangla and English** in the whole game.
 - **Lots of things to poke**, from the muri tin to grandpa's radio, each with its own jokes.
+- **Hints when you are stuck**, from a vague joke to a clear answer.
 - **Four titles to earn**, from "1% Survivor" to "Load-shedding Master".
 - **Mouse, keyboard and touch**, with the phone held upright or sideways.
 - **Small and private**: models, textures and sounds are made in code. No tracking, no ads, no account.
@@ -63,8 +66,8 @@ It is a comedy: no ghosts, no jump scares. The scariest thing in the house is Am
 
 | | Computer | Phone |
 | --- | --- | --- |
-| Walk | `W` `A` `S` `D` or arrow keys | Left joystick |
-| Look around | Click the game, then move the mouse | Drag on the screen |
+| Walk | `W` `A` `S` `D` or arrow keys | Drag in the bottom left corner |
+| Look around | Click the game, then move the mouse | Drag anywhere else |
 | Use something | Aim at it, then click or press `E` | Tap it, or aim and press the round button |
 | Choose an item | `1` to `9`, or `Q` frees the mouse to click it | Tap it in the bar |
 | Pause | `Esc` or `P` | Pause button |
@@ -130,13 +133,13 @@ Three.js is the only library in the game itself.
 ```
 src/
   main.js          starts the game
-  data/            all text, puzzles, codes and links
-  systems/         game state, puzzle rules, inventory, ending, sound
+  data/            all text, puzzles, hints, codes and links
+  systems/         game state, puzzle rules, hints, inventory, ending, sound
   game/
     Game.js        main loop, connects everything
     world/         room, furniture, props, lights, mosquitoes
     entities/      the student
-    systems/       input, camera, collisions, picking, resolution
+    systems/       input, touch, camera, collisions, aiming, resolution
     utils/         helpers for building and merging models
   ui/              menus, HUD, windows, joystick, result screen
   styles/          one CSS file
@@ -147,7 +150,7 @@ Two ideas hold it together:
 - **Everything follows one game state.** Using an object changes a flag in `gameState.js`; the room and the screen react to it. "Play again" only has to reset the state.
 - **Puzzles are data.** Names, items, rules and jokes are in `src/data/`, separate from the engine.
 
-To stay smooth on phones, the small parts of each model are merged, shadows are only redrawn when something moves, and the resolution drops by itself on slow devices.
+To stay smooth on phones, the small parts of each model are merged, shadows are only redrawn when something moves, and the resolution drops by itself on slow devices. Weak phones start with simpler graphics.
 
 ### Add your own joke object
 
@@ -160,7 +163,7 @@ More detail, including the full solution and known traps, is in [HANDOFF.md](HAN
 ## Roadmap
 
 - [x] **Version 1:** the bedroom
-- [ ] Put the game online
+- [x] Put the game online: <https://loadshedding-the-last-1.vercel.app/>
 - [ ] Loading screen and mute button
 - [ ] **Version 2:** living room
 - [ ] **Version 3:** kitchen and rooftop

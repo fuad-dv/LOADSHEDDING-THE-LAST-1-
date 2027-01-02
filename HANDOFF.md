@@ -12,12 +12,14 @@ Done: five puzzles, ending, result screen with score and sharing, touch controls
 Added after that, on 2027-01-02: new touch controls, one aim system, smaller see-through text, hints for stuck players,
 better graphics with a "low" level for weak phones, and a feedback button on the result screen.
 
+**Online** at https://loadshedding-the-last-1.vercel.app/. Vercel builds and publishes every push to `main`, so push only what works.
+(GitHub Pages would serve from a subfolder and need `base: '/<repo name>/'` in `vite.config.js`.)
+
 Not done for Version 1:
-1. **Deploy** (Vercel or GitHub Pages). GitHub Pages serves from a subfolder, so it needs `base: '/<repo name>/'` in `vite.config.js`. Vercel needs no `base`.
-2. Loading screen.
-3. Mute button.
-4. Test on a cheap Android phone. Only a Pixel 8a has been tried.
-5. Link preview for Facebook and WhatsApp (Open Graph tags and a picture). An idea, not requested yet.
+1. Loading screen.
+2. Mute button.
+3. Test on a cheap Android phone. Only a Pixel 8a has been tried.
+4. Link preview for Facebook and WhatsApp (Open Graph tags and a picture). An idea, not requested yet.
 
 ## How the developer likes to work
 
